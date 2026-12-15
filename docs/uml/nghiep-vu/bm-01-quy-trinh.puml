@@ -1,0 +1,27 @@
+@startuml bm-01-quy-trinh
+!include ../_style.iuml
+title Quy trình nghiệp vụ dạy – học với giảng viên ảo
+
+|Giảng viên|
+start
+:Lập đề cương khóa học\n(chia chương);
+:Chuẩn bị tài liệu từng chương\n(PDF, Word, PowerPoint);
+:Soạn bài giảng: slide + kịch bản;
+:Soạn bài kiểm tra;
+:Rà soát và phát hành khóa học,\ncông bố mã tham gia;
+|Sinh viên|
+:Đăng ký học bằng mã;
+repeat
+  :Nghe giảng từng chương;
+  :Đặt câu hỏi khi chưa hiểu;
+  |Trợ giảng (AI)|
+  :Trả lời dựa trên tài liệu chương;
+  |Sinh viên|
+  :Làm bài kiểm tra cuối chương;
+repeat while (Còn chương?) is (có)
+|Giảng viên|
+:Chấm phần tự luận;
+:Theo dõi tiến độ, điểm,\nslide khó (xem lại nhiều);
+:Điều chỉnh bài giảng;
+stop
+@enduml

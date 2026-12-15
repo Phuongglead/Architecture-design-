@@ -1,0 +1,62 @@
+@startuml uc15-lop
+!include ../../_style.iuml
+title UC15 Làm bài kiểm tra – biểu đồ lớp thiết kế
+
+class StudentQuizPage <<boundary>> {
+  -answers : Record<id, value>
+  +uploadFile(questionId, file)
+  +submit()
+}
+class "quiz router" as R <<boundary>> {
+  +upload_answer_file(quiz_id, question_id, file)
+  +submit_quiz(quiz_id, body) : QuizResultOut
+}
+class AssessmentController <<control>> {
+  +upload_answer_file(student, quiz_id, question_id, name, data)
+  +submit(student, quiz_id, answers) : QuizResultOut
+  -_require_enrolled(course, student)
+  -_result(attempt) : QuizResultOut
+}
+class QuizRepository {
+  +get_or_raise(quiz_id) : Quiz
+}
+class Quiz <<entity>> {
+  +submit(student, responses) : QuizAttempt
+}
+abstract class Question <<entity>> {
+  +{abstract} grade(response) : GradeResult
+}
+class QuizAttempt <<entity>> {
+  +status : str
+  +score : float | None
+  +pending_review : int
+  +record_answer(question, response) : QuizAnswer
+  +finalize_if_complete() : bool
+}
+class QuizAnswer <<entity>> {
+  +response : JSON
+  +awarded : float | None
+  +auto_graded : bool
+}
+class Course <<entity>> {
+  +is_published : bool
+  +is_enrolled(student_id) : bool
+}
+interface IFileStorage
+class EventBus
+class AttemptAwaitingReview <<event>>
+
+StudentQuizPage ..> R
+R --> AssessmentController
+AssessmentController --> QuizRepository
+AssessmentController --> IFileStorage
+AssessmentController --> EventBus
+AssessmentController ..> Course : BR18
+QuizRepository ..> Quiz
+Quiz "1" *-- "1..*" Question
+Quiz "1" *-- "0..*" QuizAttempt
+QuizAttempt "1" *-- "1..*" QuizAnswer
+QuizAnswer "0..*" --> "1" Question
+QuizAttempt ..> Question : grade()
+QuizAttempt ..> AttemptAwaitingReview : <<raise>>
+@enduml

@@ -1,0 +1,61 @@
+@startuml uc16-lop
+!include ../../_style.iuml
+title UC16 Chấm bài tự luận – biểu đồ lớp thiết kế
+
+class GradingPage <<boundary>> {
+  -queue : PendingAttempt[]
+  -draft : Record<questionId, {awarded, feedback}>
+  +submit()
+}
+class "quiz router" as R <<boundary>> {
+  +pending_attempts() : list[PendingAttemptOut]
+  +attempt_review(attempt_id) : AttemptReviewOut
+  +grade_attempt(attempt_id, body) : AttemptReviewOut
+  +answer_file(attempt_id, question_id)
+}
+class AssessmentController <<control>> {
+  +pending_attempts(teacher) : list[PendingAttemptOut]
+  +attempt_review(user, attempt_id) : AttemptReviewOut
+  +grade(teacher, attempt_id, grades) : AttemptReviewOut
+  +answer_file(user, attempt_id, question_id)
+}
+class AttemptRepository {
+  +pending_for_teacher(teacher_id) : list[QuizAttempt]
+  +get(attempt_id) : QuizAttempt
+}
+class QuizAttempt <<entity>> {
+  +status : str
+  +score : float | None
+  +graded_at : datetime
+  +grade_manually(question_id, awarded, feedback)
+  +complete_review()
+  +finalize_if_complete() : bool
+}
+class QuizAnswer <<entity>> {
+  +awarded : float | None
+  +feedback : str
+  +auto_graded : bool
+}
+class GradeAttemptIn <<DTO>> {
+  +grades : list[GradeItemIn]
+}
+class GradeItemIn <<DTO>> {
+  +question_id : int
+  +awarded : float
+  +feedback : str
+}
+class EventBus
+class AttemptGraded <<event>>
+interface IFileStorage
+
+GradingPage ..> R
+R --> AssessmentController
+R ..> GradeAttemptIn
+GradeAttemptIn *-- GradeItemIn
+AssessmentController --> AttemptRepository
+AssessmentController --> EventBus
+AssessmentController --> IFileStorage : tải tệp trả lời
+AttemptRepository ..> QuizAttempt
+QuizAttempt "1" *-- "1..*" QuizAnswer
+QuizAttempt ..> AttemptGraded : <<raise>>
+@enduml

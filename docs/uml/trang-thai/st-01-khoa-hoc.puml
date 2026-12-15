@@ -1,0 +1,15 @@
+@startuml st-01-khoa-hoc
+!include ../_style.iuml
+title Máy trạng thái lớp Course (Khóa học)
+
+[*] --> DRAFT : create_course() [UC06]
+state "Nháp (DRAFT)" as DRAFT : rename() được phép (BR06)\nadd_chapter(), move_chapter()
+state "Đã xuất bản (PUBLISHED)" as PUB : sinh viên tham gia được bằng mã\nrename() → InvalidStateTransition
+
+DRAFT --> PUB : publish()\n[có ≥1 chương và mọi chương is_ready] (BR04)
+DRAFT --> DRAFT : publish()\n[còn chương chưa duyệt] / raise CourseNotReady
+PUB --> DRAFT : on_content_changed()\n[thêm chương / sửa nội dung chương đã duyệt]\n/ raise event CourseRevertedToDraft (BR05)
+PUB --> PUB : publish() / raise InvalidStateTransition
+DRAFT --> [*] : delete_course()
+PUB --> [*] : delete_course()
+@enduml

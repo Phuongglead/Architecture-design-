@@ -1,0 +1,77 @@
+@startuml uc11-lop
+!include ../../_style.iuml
+title UC11 Sinh bài giảng bằng AI – biểu đồ lớp thiết kế
+
+class ChapterAuthoringPage <<boundary>> {
+  +generate()
+  -poll job status
+}
+class "chapters router" as R <<boundary>> {
+  +generate_lecture(chapter_id) : JobOut
+  +latest_job(chapter_id) : JobOut
+}
+class AuthoringController <<control>> {
+  +generate_lecture(teacher, chapter_id) : JobOut
+  +latest_job(teacher, chapter_id) : JobOut
+}
+class Chapter <<entity>> {
+  +script_status : str
+  +start_generation()
+  +complete_generation()
+  +fail_generation()
+  +replace_slides(slides)
+}
+class Slide <<entity>> {
+  +title : str
+  +bullets : list
+  +html : str
+  +script : str
+}
+class Job <<entity>> {
+  +status : str
+  +progress : int
+  +stage_label : str
+  +start()
+  +report(progress, label)
+  +complete()
+}
+interface IJobQueue
+class JobProcessor <<control>> {
+  +dispatch(job_id)
+  -_retry_or_fail(...)
+}
+class ScriptGenerationHandler <<control>> {
+  +handle(job, db)
+  +on_failure(job, db)
+  -_generate_deck(course, chapter, material, n) : list[dict]
+  -_to_slide(dict) : Slide
+}
+interface ILLMService {
+  +complete(system, user, ...) : str
+}
+class "prompts" as Pr <<utility>> {
+  +DECK_SYSTEM
+  +deck_user(course, chapter, material, n)
+}
+class EventBus
+class LectureGenerated <<event>>
+class NotificationSubscriber
+class Notification <<entity>>
+
+ChapterAuthoringPage ..> R
+R --> AuthoringController
+AuthoringController ..> Chapter : start_generation()
+AuthoringController --> IJobQueue
+IJobQueue ..> JobProcessor
+JobProcessor --> ScriptGenerationHandler
+ScriptGenerationHandler --> ILLMService
+ScriptGenerationHandler ..> Pr
+ScriptGenerationHandler ..> Chapter
+ScriptGenerationHandler ..> Slide : <<create>>
+ScriptGenerationHandler ..> Job
+ScriptGenerationHandler --> EventBus
+EventBus ..> LectureGenerated
+EventBus --> NotificationSubscriber
+NotificationSubscriber ..> Notification : <<create>>
+Chapter "1" *-- "0..*" Slide
+@enduml

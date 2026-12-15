@@ -1,0 +1,44 @@
+@startuml act-uc11-sinh-bai-giang
+!include ../_style.iuml
+title Biểu đồ hoạt động UC11 – Sinh bài giảng bằng AI
+
+|Giảng viên|
+start
+:Chọn "Sinh bằng AI";
+|Hệ thống|
+if (Còn tài liệu đang lập chỉ mục?) then (có)
+  :Báo "Tài liệu đang được lập chỉ mục";
+  stop
+endif
+if (Chương đang Đang xử lý?) then (có)
+  :Báo "Bài giảng đang được sinh";
+  stop
+endif
+:Chương → Đang xử lý;
+:Tạo tác vụ Sinh bài giảng (Chờ)\nvà đưa vào hàng đợi;
+fork
+  |Giảng viên|
+  repeat
+    :Xem thanh tiến độ;
+  repeat while (Tác vụ chưa kết thúc?) is (đúng)
+fork again
+  |Tác vụ nền|
+  :Gom nội dung các đoạn tài liệu;
+  repeat
+    |Dịch vụ AI|
+    :Sinh danh sách slide (JSON);
+    |Tác vụ nền|
+  repeat while (Lỗi hoặc sai định dạng\nvà còn lượt thử? (BR17)) is (có)
+  if (Thành công?) then (có)
+    :Thay bộ slide của chương;
+    :Chương → Đã duyệt; Tác vụ → Hoàn tất;
+    :Phát sự kiện LectureGenerated;
+    :Tạo thông báo cho giảng viên;
+  else (không)
+    :Tác vụ → Thất bại; Chương → Chờ duyệt;
+  endif
+end fork
+|Giảng viên|
+:Xem kết quả / bộ slide mới;
+stop
+@enduml

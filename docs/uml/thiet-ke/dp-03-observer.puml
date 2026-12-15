@@ -1,0 +1,49 @@
+@startuml dp-03-observer
+!include ../_style.iuml
+title Mẫu Observer: sự kiện miền và thông báo
+
+abstract class EventSource {
+  -_record(event)
+  +pull_events() : list
+}
+class Course <<entity>>
+class QuizAttempt <<entity>>
+EventSource <|-- Course
+EventSource <|-- QuizAttempt
+
+class EventBus {
+  -_subscribers : dict[type, list[Handler]]
+  +subscribe(event_type, handler)
+  +publish(events, db)
+  +publish_from(db, *sources)
+}
+
+class NotificationSubscriber {
+  +on_lecture_generated(e, db)
+  +on_course_reverted(e, db)
+  +on_attempt_awaiting_review(e, db)
+  +on_attempt_graded(e, db)
+}
+
+package "domain.events" {
+  class LectureGenerated <<event>>
+  class CourseRevertedToDraft <<event>>
+  class AttemptAwaitingReview <<event>>
+  class AttemptGraded <<event>>
+}
+
+class Notification <<entity>>
+
+Course ..> CourseRevertedToDraft : <<raise>>
+QuizAttempt ..> AttemptAwaitingReview : <<raise>>
+QuizAttempt ..> AttemptGraded : <<raise>>
+NotificationSubscriber ..> EventBus : subscribe()
+EventBus --> "*" NotificationSubscriber : handlers
+NotificationSubscriber ..> Notification : <<create>>
+
+class "CourseController\nAuthoringController\nAssessmentController" as Ctl <<control>>
+Ctl ..> EventBus : publish_from(entity)
+class "ScriptGenerationHandler" as SGH <<control>>
+SGH ..> LectureGenerated : <<create>>
+SGH ..> EventBus : publish()
+@enduml

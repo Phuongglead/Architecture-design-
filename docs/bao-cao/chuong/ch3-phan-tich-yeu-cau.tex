@@ -1,0 +1,754 @@
+\chapter{Phân tích yêu cầu}
+
+Chương này trình bày mô hình ca sử dụng theo cách tiếp cận của RUP: tác nhân, biểu đồ gói và biểu đồ ca sử dụng, đặc tả từng ca sử dụng, quy tắc nghiệp vụ, bảng chú giải và đặc tả bổ sung (yêu cầu phi chức năng). Mô hình được xây dựng lại từ tài liệu SRS ban đầu của nhóm (các yêu cầu FR-xx, NFR-xx); cột ``Yêu cầu SRS'' trong Bảng~\ref{tab:ds-uc} cho phép truy vết ngược về SRS.
+
+\section{Yêu cầu chức năng}
+
+\subsection{Tổng quan về yêu cầu chức năng}
+
+\subsubsection*{Tác nhân}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|p{2.6cm}|p{2.6cm}|X|}
+\caption{Danh sách tác nhân}\label{tab:tac-nhan}\\
+\hline
+\textbf{Tác nhân} & \textbf{Loại} & \textbf{Mô tả} \\ \hline
+\endfirsthead
+\hline \textbf{Tác nhân} & \textbf{Loại} & \textbf{Mô tả} \\ \hline
+\endhead
+Khách & Người & Người chưa đăng nhập. Có thể đăng ký, đăng nhập, yêu cầu đặt lại mật khẩu. \\ \hline
+Người dùng & Người (trừu tượng) & Tác nhân tổng quát của Giảng viên và Sinh viên: đăng xuất, cập nhật hồ sơ, xem thông báo. \\ \hline
+Giảng viên & Người & Kế thừa Người dùng. Tạo và quản lý khóa học, biên soạn bài giảng, soạn và chấm bài kiểm tra, xem thống kê. \\ \hline
+Sinh viên & Người & Kế thừa Người dùng. Tham gia khóa học bằng mã, học bài giảng do giảng viên ảo trình bày, hỏi đáp AI, làm bài kiểm tra. \\ \hline
+Dịch vụ AI & Hệ thống ngoài & Mô hình ngôn ngữ lớn (Claude/Groq) sinh slide, kịch bản, câu trả lời và gợi ý học tập. \\ \hline
+Dịch vụ Email & Hệ thống ngoài & Gửi thư chứa liên kết đặt lại mật khẩu. \\ \hline
+\end{xltabular}}
+
+\subsubsection*{Phân rã chức năng (biểu đồ gói)}
+
+Hệ thống được phân rã thành 6 gói chức năng (Hình~\ref{fig:uc-00-goi}, Bảng~\ref{tab:goi}). Các mũi tên «use» thể hiện gói phía sau dùng đối tượng do gói phía trước tạo ra.
+
+\hinh[0.6]{uc-00-goi}{Biểu đồ gói: phân rã chức năng}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|X|p{4cm}|}
+\caption{Các gói chức năng}\label{tab:goi}\\
+\hline
+\textbf{Gói} & \textbf{Ca sử dụng} \\ \hline
+\endfirsthead
+\hline \textbf{Gói} & \textbf{Ca sử dụng} \\ \hline
+\endhead
+P1. Quản lý tài khoản & UC01–UC05 \\ \hline
+P2. Quản lý khóa học & UC06–UC09 \\ \hline
+P3. Biên soạn bài giảng & UC10–UC13 \\ \hline
+P4. Kiểm tra – đánh giá & UC14–UC16 \\ \hline
+P5. Học tập & UC17–UC20 \\ \hline
+P6. Theo dõi – báo cáo & UC21–UC23 \\ \hline
+\end{xltabular}}
+
+\subsubsection*{Danh sách ca sử dụng}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|p{1.1cm}|X|p{2.4cm}|p{2.2cm}|p{2.6cm}|}
+\caption{Danh sách ca sử dụng}\label{tab:ds-uc}\\
+\hline
+\textbf{Mã} & \textbf{Tên ca sử dụng} & \textbf{Tác nhân chính} & \textbf{Tác nhân phụ} & \textbf{Yêu cầu SRS} \\ \hline
+\endfirsthead
+\hline \textbf{Mã} & \textbf{Tên ca sử dụng} & \textbf{Tác nhân chính} & \textbf{Tác nhân phụ} & \textbf{Yêu cầu SRS} \\ \hline
+\endhead
+UC01 & Đăng ký tài khoản & Khách &  & FR-02..05 \\ \hline
+UC02 & Đăng nhập $\star$ & Khách &  & FR-01, FR-07 \\ \hline
+UC03 & Đăng xuất & Người dùng &  & FR-08 \\ \hline
+UC04 & Đặt lại mật khẩu & Khách & Dịch vụ Email & FR-06 \\ \hline
+UC05 & Cập nhật hồ sơ & Người dùng &  & FR-12 \\ \hline
+UC06 & Tạo khóa học & Giảng viên &  & FR-13, FR-14 \\ \hline
+UC07 & Quản lý chương & Giảng viên &  & FR-19..22 \\ \hline
+UC08 & Cấu hình giảng viên ảo & Giảng viên &  & FR-34..36 \\ \hline
+UC09 & Xuất bản khóa học $\star$ & Giảng viên &  & FR-15, FR-17 \\ \hline
+UC10 & Tải lên tài liệu $\star$ & Giảng viên &  & FR-23..26, FR-43, FR-44 \\ \hline
+UC11 & Sinh bài giảng bằng AI $\star$ & Giảng viên & Dịch vụ AI & FR-31, FR-38..40, FR-42 \\ \hline
+UC12 & Chỉnh sửa slide và kịch bản & Giảng viên &  & FR-27, FR-29, FR-42 \\ \hline
+UC13 & Duyệt bài giảng & Giảng viên &  & FR-30, FR-33 \\ \hline
+UC14 & Soạn bài kiểm tra & Giảng viên &  & FR-61..66 \\ \hline
+UC15 & Làm bài kiểm tra $\star$ & Sinh viên &  & FR-67..71 \\ \hline
+UC16 & Chấm bài tự luận $\star$ & Giảng viên &  & FR-64, FR-65 (bổ sung) \\ \hline
+UC17 & Tham gia khóa học $\star$ & Sinh viên &  & FR-45..48 \\ \hline
+UC18 & Học bài giảng & Sinh viên &  & FR-49..60, FR-79..81 \\ \hline
+UC19 & Hỏi đáp với trợ giảng AI $\star$ & Sinh viên & Dịch vụ AI & FR-73..78 \\ \hline
+UC20 & Xem bảng điều khiển học tập & Sinh viên & Dịch vụ AI & FR-51, FR-72, FR-82..84 \\ \hline
+UC21 & Xem thống kê khóa học & Giảng viên &  & FR-85..91 \\ \hline
+UC22 & Xuất báo cáo CSV & Giảng viên &  & FR-92..94 \\ \hline
+UC23 & Xem thông báo & Người dùng &  & FR-40 \\ \hline
+\end{xltabular}}
+
+$\star$ = ca sử dụng cốt lõi, được phân tích và thiết kế chi tiết ở Chương 4.
+
+Quan hệ giữa các ca sử dụng:
+\begin{itemize}
+\item \textbf{UC10 «include»} \emph{Trích xuất và lập chỉ mục tài liệu}: chạy nền sau khi tải lên.
+\item \textbf{UC19 «extend» UC18}: sinh viên tạm dừng bài giảng để hỏi.
+\item \textbf{UC22 «extend» UC21}: xuất báo cáo từ màn hình thống kê.
+\item \textbf{UC13 «extend» UC12}: duyệt thủ công sau khi chỉnh sửa.
+\item Mọi ca sử dụng của Người dùng/Giảng viên/Sinh viên yêu cầu đã đăng nhập (UC02).
+\end{itemize}
+
+Biểu đồ ca sử dụng tổng quan (Hình~\ref{fig:uc-01-tong-quan}) cho thấy quan hệ giữa các tác nhân và sáu gói. Các Hình~\ref{fig:uc-p1-tai-khoan}--\ref{fig:uc-p6-theo-doi} chi tiết từng gói.
+
+\hinh[0.7]{uc-01-tong-quan}{Biểu đồ ca sử dụng tổng quan}
+\hinh[0.75]{uc-p1-tai-khoan}{Biểu đồ ca sử dụng gói P1 -- Quản lý tài khoản}
+\hinh[0.75]{uc-p2-khoa-hoc}{Biểu đồ ca sử dụng gói P2 -- Quản lý khóa học}
+\hinh[0.75]{uc-p3-bien-soan}{Biểu đồ ca sử dụng gói P3 -- Biên soạn bài giảng}
+\hinh[0.75]{uc-p4-kiem-tra}{Biểu đồ ca sử dụng gói P4 -- Kiểm tra -- đánh giá}
+\hinh[0.7]{uc-p5-hoc-tap}{Biểu đồ ca sử dụng gói P5 -- Học tập}
+\hinh[0.65]{uc-p6-theo-doi}{Biểu đồ ca sử dụng gói P6 -- Theo dõi -- báo cáo}
+
+\subsubsection*{Quy tắc nghiệp vụ}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|p{1.3cm}|X|}
+\caption{Quy tắc nghiệp vụ}\label{tab:br}\\
+\hline
+\textbf{Mã} & \textbf{Quy tắc} \\ \hline
+\endfirsthead
+\hline \textbf{Mã} & \textbf{Quy tắc} \\ \hline
+\endhead
+BR01 & Mật khẩu dài ít nhất 8 ký tự, có ít nhất 1 chữ hoa và 1 chữ số. \\ \hline
+BR02 & Mỗi email chỉ được đăng ký một tài khoản. \\ \hline
+BR03 & Mỗi khóa học có một mã tham gia gồm 6 ký tự A–Z, 0–9, duy nhất trong hệ thống. \\ \hline
+BR04 & Khóa học chỉ được xuất bản khi có ít nhất 1 chương và mọi chương ở trạng thái \emph{Đã duyệt}. \\ \hline
+BR05 & Khóa học đang \emph{Đã xuất bản} mà có chương rời trạng thái \emph{Đã duyệt} (thêm chương, sửa nội dung) thì tự động chuyển về \emph{Nháp}, và giảng viên được thông báo. \\ \hline
+BR06 & Tên khóa học chỉ được sửa khi khóa học ở trạng thái \emph{Nháp}. \\ \hline
+BR07 & Tài liệu tải lên phải là PDF, DOC, DOCX, PPT hoặc PPTX, dung lượng ≤ 25 MB. \\ \hline
+BR08 & Sửa slide/kịch bản của chương \emph{Đã duyệt} đưa chương về \emph{Chờ duyệt}. \\ \hline
+BR09 & Câu trắc nghiệm có ít nhất 2 lựa chọn và đúng 1 đáp án đúng. Câu hỏi nào cũng phải có nội dung. \\ \hline
+BR10 & Câu trắc nghiệm được chấm tự động. Câu tự luận và câu nộp tệp do giảng viên chấm với mức điểm 0, 0,5 hoặc 1. \\ \hline
+BR11 & Điểm bài làm = tổng điểm các câu / số câu × 100. Điểm chỉ được công bố khi mọi câu đã được chấm. \\ \hline
+BR12 & Mỗi sinh viên được hỏi trợ giảng AI tối đa 50 câu/ngày. Câu trả lời chỉ dựa trên tài liệu của chương. \\ \hline
+BR13 & Liên kết đặt lại mật khẩu dùng được một lần và hết hạn sau 15 phút. \\ \hline
+BR14 & Phiên đăng nhập hết hạn sau 8 giờ. Người dùng không thao tác 30 phút sẽ bị đăng xuất. \\ \hline
+BR15 & Sinh viên \emph{Hoàn thành} khi tiến độ đạt 100\%, \emph{Bỏ lỡ} khi không truy cập quá 7 ngày, còn lại là \emph{Đang học}. \\ \hline
+BR16 & Tiến độ học chỉ tăng, không giảm (đồng bộ không theo thứ tự vẫn đúng). \\ \hline
+BR17 & Một tác vụ sinh bài giảng được thử lại tối đa 3 lần trước khi báo lỗi. \\ \hline
+BR18 & Chỉ sinh viên đã tham gia khóa học đã xuất bản mới được học, hỏi đáp và làm bài kiểm tra. \\ \hline
+BR19 & Giảng viên chỉ thao tác trên khóa học do mình tạo. \\ \hline
+\end{xltabular}}
+
+\subsection{Đặc tả ca sử dụng}
+
+\noindent\emph{Quy ước: ``Hệ thống'' là nền tảng AI Lecturer. Các thông báo lỗi hiển thị cho người dùng được nêu trong ngoặc kép.}\par
+
+
+\subsubsection{UC01. Đăng ký tài khoản}\label{uc:UC01}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Khách}
+\ucrow{Mô tả}{Khách tạo tài khoản mới với vai trò Giảng viên hoặc Sinh viên.}
+\ucrow{Tiền điều kiện}{Khách chưa đăng nhập.}
+\ucrow{Hậu điều kiện}{Tài khoản được tạo, khách được đăng nhập và chuyển đến trang chủ theo vai trò.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Khách chọn ``Đăng ký''.
+\item Hệ thống hiển thị biểu mẫu: họ tên, email, mật khẩu, vai trò.
+\item Khách nhập thông tin và gửi.
+\item Hệ thống kiểm tra dữ liệu hợp lệ (BR01) và email chưa tồn tại (BR02).
+\item Hệ thống lưu tài khoản với mật khẩu đã băm, cấp phiên đăng nhập.
+\item Hệ thống chuyển khách đến trang chủ Giảng viên hoặc Sinh viên.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 4a. Mật khẩu yếu: hệ thống báo ``Mật khẩu phải có ít nhất 8 ký tự, gồm 1 chữ hoa và 1 chữ số'', quay lại bước 3.
+\item 4b. Email đã tồn tại: hệ thống báo ``Email đã được đăng ký'', quay lại bước 3.
+\end{itemize}
+
+
+\subsubsection{UC02. Đăng nhập~\texorpdfstring{$\star$}{*}}\label{uc:UC02}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Khách}
+\ucrow{Mô tả}{Khách xác thực bằng email và mật khẩu để sử dụng hệ thống theo vai trò.}
+\ucrow{Tiền điều kiện}{Khách đã có tài khoản.}
+\ucrow{Hậu điều kiện}{Phiên đăng nhập (token) được cấp với thời hạn 8 giờ (BR14). Thời điểm đăng nhập cuối được ghi nhận.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Khách mở trang đăng nhập.
+\item Khách nhập email và mật khẩu, chọn ``Đăng nhập''.
+\item Hệ thống tìm tài khoản theo email.
+\item Hệ thống so khớp mật khẩu với bản băm đã lưu.
+\item Hệ thống ghi nhận thời điểm đăng nhập, cấp token chứa mã người dùng và vai trò.
+\item Hệ thống chuyển người dùng đến trang chủ theo vai trò.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 3a/4a. Không tìm thấy email hoặc sai mật khẩu: hệ thống báo ``Email hoặc mật khẩu không đúng'' (không tiết lộ trường nào sai), quay lại bước 2.
+\item 2a. Khách chọn ``Quên mật khẩu?'': chuyển sang UC04.
+\end{itemize}
+
+
+\subsubsection{UC03. Đăng xuất}\label{uc:UC03}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Người dùng}
+\ucrow{Mô tả}{Kết thúc phiên làm việc chủ động hoặc tự động do không hoạt động.}
+\ucrow{Tiền điều kiện}{Người dùng đã đăng nhập.}
+\ucrow{Hậu điều kiện}{Token bị xóa khỏi trình duyệt, người dùng về trang đăng nhập.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Người dùng chọn ``Đăng xuất''.
+\item Hệ thống xóa phiên trên trình duyệt và chuyển về trang đăng nhập.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 1a. Người dùng không thao tác 30 phút (BR14): hệ thống tự đăng xuất và báo ``Phiên làm việc đã hết do không hoạt động''.
+\item 1b. Token hết hạn: yêu cầu kế tiếp bị từ chối, hệ thống chuyển về trang đăng nhập với thông báo ``Phiên làm việc đã hết hạn''.
+\end{itemize}
+
+
+\subsubsection{UC04. Đặt lại mật khẩu}\label{uc:UC04}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Khách; Dịch vụ Email (phụ)}
+\ucrow{Mô tả}{Khách quên mật khẩu nhận liên kết qua email để đặt mật khẩu mới.}
+\ucrow{Tiền điều kiện}{Không.}
+\ucrow{Hậu điều kiện}{Mật khẩu mới được lưu. Liên kết đặt lại bị vô hiệu.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Khách chọn ``Quên mật khẩu?'' và nhập email.
+\item Hệ thống luôn trả lời ``Nếu email tồn tại, liên kết đặt lại đã được gửi'' (không tiết lộ email có tồn tại hay không).
+\item Nếu email tồn tại, hệ thống sinh mã đặt lại ngẫu nhiên, lưu bản băm của mã kèm hạn 15 phút (BR13), và yêu cầu Dịch vụ Email gửi liên kết.
+\item Khách mở liên kết, nhập mật khẩu mới hai lần.
+\item Hệ thống kiểm tra mã còn hiệu lực và mật khẩu hợp lệ (BR01).
+\item Hệ thống lưu mật khẩu mới, xóa mã đặt lại, báo thành công và chuyển về trang đăng nhập.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 5a. Mã sai, đã dùng hoặc hết hạn: hệ thống báo ``Liên kết không hợp lệ hoặc đã hết hạn'', kết thúc.
+\item 5b. Mật khẩu yếu: báo lỗi như UC01-4a, quay lại bước 4.
+\end{itemize}
+
+
+\subsubsection{UC05. Cập nhật hồ sơ}\label{uc:UC05}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Người dùng}
+\ucrow{Tiền điều kiện}{Đã đăng nhập.}
+\ucrow{Hậu điều kiện}{Họ tên và/hoặc mật khẩu được cập nhật.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Người dùng mở trang Hồ sơ.
+\item Hệ thống hiển thị họ tên, email, vai trò.
+\item Người dùng sửa họ tên và/hoặc nhập mật khẩu mới, chọn ``Lưu''.
+\item Hệ thống kiểm tra mật khẩu mới (BR01), lưu thay đổi và báo ``Đã lưu''.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 4a. Mật khẩu yếu: báo lỗi, quay lại bước 3.
+\end{itemize}
+
+
+\subsubsection{UC06. Tạo khóa học}\label{uc:UC06}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Tiền điều kiện}{Đã đăng nhập với vai trò Giảng viên.}
+\ucrow{Hậu điều kiện}{Khóa học ở trạng thái \emph{Nháp} với số chương rỗng tương ứng và mã tham gia duy nhất (BR03).}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn ``Khóa học mới''.
+\item Giảng viên nhập tên khóa học và số chương (1–50).
+\item Hệ thống tạo khóa học trạng thái \emph{Nháp}, sinh mã tham gia, tạo các chương rỗng có thứ tự 1..n.
+\item Hệ thống mở trang chi tiết khóa học.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 2a. Tên rỗng hoặc số chương ngoài khoảng: báo lỗi, quay lại bước 2.
+\end{itemize}
+
+
+\subsubsection{UC07. Quản lý chương}\label{uc:UC07}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Mô tả}{Thêm, đổi tên, sắp xếp lại, xóa chương của khóa học.}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu khóa học (BR19).}
+\ucrow{Hậu điều kiện}{Cấu trúc chương được cập nhật. Thêm chương vào khóa học đã xuất bản sẽ đưa khóa học về \emph{Nháp} (BR05).}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính} (thêm chương)\par
+\begin{enumerate}
+\item Giảng viên chọn ``Thêm chương''.
+\item Hệ thống tạo chương mới ở cuối danh sách, trạng thái \emph{Chờ duyệt}.
+\item Nếu khóa học đang \emph{Đã xuất bản}, hệ thống chuyển khóa học về \emph{Nháp} và gửi thông báo (BR05).
+\end{enumerate}
+
+\noindent\textbf{Luồng con}\par
+\begin{itemize}
+\item S1. Đổi tên: giảng viên sửa tên chương, hệ thống lưu.
+\item S2. Sắp xếp: giảng viên chọn ``Lên''/``Xuống'', hệ thống hoán đổi thứ tự với chương kề cạnh.
+\item S3. Xóa: giảng viên xác nhận xóa, hệ thống xóa chương cùng slide, tài liệu, bài kiểm tra của chương.
+\end{itemize}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item S2a. Chương đã ở đầu/cuối danh sách: nút tương ứng bị vô hiệu.
+\end{itemize}
+
+
+\subsubsection{UC08. Cấu hình giảng viên ảo}\label{uc:UC08}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu khóa học.}
+\ucrow{Hậu điều kiện}{Tên giảng viên ảo và giọng đọc được lưu cho toàn khóa học.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên mở thẻ ``Giảng viên ảo'' trên trang khóa học.
+\item Hệ thống hiển thị tên hiện tại và danh sách giọng đọc, có nút nghe thử.
+\item Giảng viên chọn giọng, đặt tên, chọn ``Lưu''.
+\item Hệ thống lưu cấu hình.
+\end{enumerate}
+
+
+\subsubsection{UC09. Xuất bản khóa học~\texorpdfstring{$\star$}{*}}\label{uc:UC09}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Mô tả}{Chuyển khóa học từ \emph{Nháp} sang \emph{Đã xuất bản} để sinh viên tham gia được.}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu khóa học; khóa học đang \emph{Nháp}.}
+\ucrow{Hậu điều kiện}{Khóa học \emph{Đã xuất bản}; sinh viên tham gia được bằng mã.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn ``Xuất bản''.
+\item Hệ thống kiểm tra khóa học có ít nhất 1 chương và mọi chương \emph{Đã duyệt} (BR04).
+\item Hệ thống chuyển trạng thái khóa học sang \emph{Đã xuất bản}.
+\item Hệ thống hiển thị trạng thái mới và mã tham gia.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 2a. Có chương chưa duyệt: hệ thống liệt kê từng chương chưa đạt (``Chương 2: kịch bản chưa được duyệt''), trạng thái giữ nguyên.
+\item 2b. Khóa học đã xuất bản: hệ thống báo ``Khóa học đã được xuất bản''.
+\end{itemize}
+
+
+\subsubsection{UC10. Tải lên tài liệu~\texorpdfstring{$\star$}{*}}\label{uc:UC10}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Mô tả}{Tải tài liệu tham khảo của chương. Hệ thống trích xuất văn bản và lập chỉ mục làm cơ sở cho sinh bài giảng và hỏi đáp.}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu chương.}
+\ucrow{Hậu điều kiện}{Tài liệu được lưu, trạng thái lập chỉ mục chuyển \emph{Chờ} → \emph{Đang xử lý} → \emph{Đã lập chỉ mục} (hoặc \emph{Lỗi}).}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn tệp trong khung ``Tài liệu'' của chương.
+\item Hệ thống kiểm tra định dạng và dung lượng (BR07).
+\item Hệ thống lưu tệp vào kho lưu trữ, tạo bản ghi Tài liệu trạng thái \emph{Chờ}.
+\item Hệ thống tạo tác vụ nền \emph{Lập chỉ mục} và đưa vào hàng đợi, trả kết quả ngay.
+\item «include» \emph{Trích xuất và lập chỉ mục}: tác vụ nền đọc tệp, chọn bộ đọc theo định dạng (PDF/Word/PowerPoint), trích văn bản, chia đoạn (\textasciitilde{}120 từ), lưu các đoạn kèm nhãn nguồn, đặt trạng thái \emph{Đã lập chỉ mục}.
+\item Hệ thống hiển thị tài liệu trong danh sách.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 2a. Sai định dạng: báo ``Chỉ hỗ trợ PDF, DOC, DOCX, PPT, PPTX''.
+\item 2b. Quá dung lượng: báo ``Tệp vượt quá 25 MB''.
+\item 5a. Trích xuất lỗi sau 3 lần thử: tài liệu chuyển \emph{Lỗi}.
+\end{itemize}
+
+\textbf{Luồng con}: Xóa tài liệu. Hệ thống xóa tệp, các đoạn đã lập chỉ mục và bản ghi.
+
+
+\subsubsection{UC11. Sinh bài giảng bằng AI~\texorpdfstring{$\star$}{*}}\label{uc:UC11}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên; Dịch vụ AI (phụ)}
+\ucrow{Mô tả}{Dịch vụ AI tạo bộ slide và kịch bản thuyết giảng cho chương dựa trên tài liệu đã lập chỉ mục.}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu chương.}
+\ucrow{Hậu điều kiện}{Chương có bộ slide mới, trạng thái \emph{Đã duyệt}. Giảng viên nhận thông báo ``Bài giảng đã sẵn sàng''.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn ``Sinh bằng AI''.
+\item Hệ thống tạo tác vụ \emph{Sinh bài giảng} trạng thái \emph{Chờ}, chuyển chương sang \emph{Đang xử lý}, đưa tác vụ vào hàng đợi.
+\item Giao diện hiển thị thanh tiến độ, định kỳ hỏi trạng thái tác vụ.
+\item Tác vụ nền gom nội dung các đoạn tài liệu của chương.
+\item Tác vụ nền gửi yêu cầu sinh slide cho Dịch vụ AI và kiểm tra kết quả là danh sách slide hợp lệ.
+\item Tác vụ nền thay bộ slide cũ bằng bộ slide mới.
+\item Tác vụ hoàn tất: chương chuyển \emph{Đã duyệt}, phát sự kiện \emph{Bài giảng đã sinh}, bộ xử lý thông báo tạo thông báo cho giảng viên.
+\item Giao diện tải lại danh sách slide.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 5a. Dịch vụ AI lỗi hoặc trả về sai định dạng: tác vụ thử lại (BR17). Hết số lần thử thì tác vụ \emph{Thất bại}, chương về \emph{Chờ duyệt}, giao diện báo lỗi.
+\item 2a. Chưa có tài liệu: AI sinh dựa trên tên khóa học và tên chương.
+\item 2b. Còn tài liệu đang lập chỉ mục: hệ thống báo ``Tài liệu đang được lập chỉ mục, vui lòng thử lại sau'', không tạo tác vụ.
+\item 2c. Chương đang được sinh: hệ thống báo ``Bài giảng đang được sinh''.
+\end{itemize}
+
+
+\noindent Biểu đồ hoạt động của UC11 (Hình~\ref{fig:act-uc11-sinh-bai-giang}) thể hiện sự phối hợp giữa giảng viên, hệ thống, tác vụ nền và Dịch vụ AI.
+\hinh{act-uc11-sinh-bai-giang}{Biểu đồ hoạt động UC11 -- Sinh bài giảng bằng AI}
+
+\subsubsection{UC12. Chỉnh sửa slide và kịch bản}\label{uc:UC12}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu chương.}
+\ucrow{Hậu điều kiện}{Nội dung slide được lưu. Nếu chương đang \emph{Đã duyệt} thì về \emph{Chờ duyệt} (BR08), và khóa học đã xuất bản về \emph{Nháp} (BR05).}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn một slide trong danh sách.
+\item Hệ thống hiển thị bản xem trước slide và ô kịch bản.
+\item Giảng viên sửa tiêu đề hoặc kịch bản.
+\item Hệ thống tự lưu sau 0,8 giây ngừng gõ và hiển thị ``Đã lưu''.
+\end{enumerate}
+
+\textbf{Luồng con}: thêm slide, xóa slide.
+
+
+\subsubsection{UC13. Duyệt bài giảng}\label{uc:UC13}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Tiền điều kiện}{Chương ở \emph{Chờ duyệt} và có ít nhất 1 slide có kịch bản.}
+\ucrow{Hậu điều kiện}{Chương \emph{Đã duyệt}.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên xem lại các slide, chọn ``Duyệt''.
+\item Hệ thống kiểm tra chương có slide và mọi slide đều có kịch bản.
+\item Hệ thống chuyển chương sang \emph{Đã duyệt}.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 2a. Chương chưa có slide hoặc có slide thiếu kịch bản: báo ``Chương cần có slide và kịch bản trước khi duyệt''.
+\item 2b. Chương đang \emph{Đang xử lý}: báo ``Bài giảng đang được sinh, vui lòng đợi''.
+\end{itemize}
+
+
+\subsubsection{UC14. Soạn bài kiểm tra}\label{uc:UC14}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu chương.}
+\ucrow{Hậu điều kiện}{Chương có một bài kiểm tra gồm các câu hỏi trắc nghiệm, tự luận hoặc nộp tệp.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn ``Thêm bài kiểm tra'' (hoặc ``Sửa bài kiểm tra'').
+\item Giảng viên nhập tiêu đề, thêm câu hỏi: chọn loại, nhập nội dung; với trắc nghiệm thì nhập lựa chọn và đánh dấu đáp án đúng.
+\item Giảng viên chọn ``Lưu''.
+\item Hệ thống kiểm tra từng câu (BR09) và lưu bài kiểm tra (thay bài cũ nếu có).
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 4a. Câu không hợp lệ: báo ``Câu 2 cần ít nhất 2 lựa chọn'', quay lại bước 2.
+\end{itemize}
+
+
+\subsubsection{UC15. Làm bài kiểm tra~\texorpdfstring{$\star$}{*}}\label{uc:UC15}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Sinh viên}
+\ucrow{Tiền điều kiện}{Sinh viên đã tham gia khóa học đã xuất bản (BR18); chương có bài kiểm tra.}
+\ucrow{Hậu điều kiện}{Một lượt làm bài được lưu. Trắc nghiệm đã chấm; nếu có câu chấm tay thì lượt làm ở \emph{Chờ chấm} và giảng viên được thông báo.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Sinh viên chọn ``Làm bài kiểm tra'' (từ thông báo cuối bài giảng hoặc trang học).
+\item Hệ thống hiển thị câu hỏi, không kèm đáp án.
+\item Sinh viên trả lời: chọn phương án, nhập văn bản hoặc tải tệp.
+\item Sinh viên chọn ``Nộp bài''.
+\item Hệ thống kiểm tra quyền truy cập, tạo lượt làm bài, ghi từng câu trả lời.
+\item Với mỗi câu, hệ thống gọi thao tác chấm của câu hỏi: trắc nghiệm so khớp đáp án; tự luận và nộp tệp đánh dấu \emph{chờ chấm}.
+\item Nếu mọi câu đã chấm: tính điểm (BR11), lượt làm \emph{Đã chấm}.
+\item Hệ thống hiển thị kết quả từng câu và điểm.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 7a. Có câu chờ chấm: lượt làm \emph{Chờ chấm}, điểm chưa công bố. Hệ thống phát sự kiện \emph{Bài làm chờ chấm}, giảng viên nhận thông báo. Giao diện hiển thị ``Đang chờ giảng viên chấm''.
+\item 5a. Sinh viên chưa tham gia khóa học: báo ``Bạn chưa tham gia khóa học này''.
+\item 8a. Sinh viên chọn ``Làm lại'': quay về bước 2 (mỗi lần nộp tạo một lượt mới).
+\end{itemize}
+
+
+\noindent Hình~\ref{fig:act-uc15-lam-bai} mô tả UC15 cùng phần chuyển tiếp sang UC16 khi có câu cần giảng viên chấm.
+\hinh[0.8]{act-uc15-lam-bai}{Biểu đồ hoạt động UC15 -- Làm bài kiểm tra}
+
+\subsubsection{UC16. Chấm bài tự luận~\texorpdfstring{$\star$}{*}}\label{uc:UC16}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Mô tả}{Giảng viên chấm các câu tự luận và nộp tệp của các lượt làm bài đang chờ.}
+\ucrow{Tiền điều kiện}{Có lượt làm bài \emph{Chờ chấm} trong khóa học của giảng viên.}
+\ucrow{Hậu điều kiện}{Lượt làm bài \emph{Đã chấm}, có điểm. Sinh viên nhận thông báo.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên mở mục ``Chấm bài''.
+\item Hệ thống liệt kê các lượt làm bài \emph{Chờ chấm} thuộc khóa học của giảng viên: sinh viên, bài kiểm tra, thời điểm nộp.
+\item Giảng viên chọn một lượt.
+\item Hệ thống hiển thị từng câu hỏi, câu trả lời của sinh viên (có liên kết tải tệp với câu nộp tệp) và kết quả đã chấm tự động.
+\item Với mỗi câu chờ chấm, giảng viên chọn mức Đạt (1), Đạt một phần (0,5) hoặc Không đạt (0), có thể kèm nhận xét.
+\item Giảng viên chọn ``Hoàn tất chấm''.
+\item Hệ thống ghi điểm từng câu, tính điểm bài (BR11), chuyển lượt làm sang \emph{Đã chấm}.
+\item Hệ thống phát sự kiện \emph{Bài làm đã chấm}, sinh viên nhận thông báo có liên kết xem kết quả.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 6a. Còn câu chưa chấm: báo ``Còn câu chưa chấm'', quay lại bước 5.
+\item 3a. Lượt làm không thuộc khóa học của giảng viên: báo ``Không tìm thấy bài làm''.
+\end{itemize}
+
+
+\subsubsection{UC17. Tham gia khóa học~\texorpdfstring{$\star$}{*}}\label{uc:UC17}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Sinh viên}
+\ucrow{Tiền điều kiện}{Đã đăng nhập với vai trò Sinh viên.}
+\ucrow{Hậu điều kiện}{Sinh viên được ghi danh vào khóa học.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Sinh viên chọn ``Tham gia khóa học'' trên trang Khóa học của tôi.
+\item Sinh viên nhập mã tham gia (6 ký tự).
+\item Hệ thống tìm khóa học theo mã (không phân biệt hoa thường).
+\item Hệ thống kiểm tra khóa học đã xuất bản và sinh viên chưa ghi danh.
+\item Hệ thống tạo bản ghi ghi danh và hiển thị khóa học trong danh sách.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 3a/4a. Không có khóa học hoặc khóa học chưa xuất bản: báo ``Mã khóa học không hợp lệ''.
+\item 4b. Đã ghi danh: báo ``Bạn đã tham gia khóa học này''.
+\end{itemize}
+
+
+\subsubsection{UC18. Học bài giảng}\label{uc:UC18}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Sinh viên}
+\ucrow{Tiền điều kiện}{Sinh viên đã tham gia khóa học đã xuất bản (BR18).}
+\ucrow{Hậu điều kiện}{Tiến độ học (slide đã xem, thời gian, phần trăm hoàn thành, số lần xem lại) được ghi nhận (BR16). Chuỗi ngày học được cập nhật.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Sinh viên chọn ``Tiếp tục'' ở một khóa học.
+\item Hệ thống mở chương học gần nhất ở slide cuối cùng đã xem, ghi nhận lần truy cập.
+\item Sinh viên bấm phát. Giảng viên ảo đọc kịch bản slide (chuyển văn bản thành giọng nói), phụ đề hiện theo lời đọc.
+\item Đọc xong một slide, hệ thống tự chuyển slide kế tiếp.
+\item Định kỳ mỗi 10 giây và khi đổi slide, hệ thống đồng bộ tiến độ.
+\item Hết slide cuối, nếu chương có bài kiểm tra, hệ thống gợi ý ``Làm bài kiểm tra'' (→ UC15).
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 3a. Sinh viên tạm dừng, chọn slide trước/sau. Lùi về slide đã xem được tính là một lần xem lại (dữ liệu cho bản đồ nhiệt).
+\item 3b. Sinh viên chọn ``Hỏi'': → UC19 «extend».
+\end{itemize}
+
+
+\subsubsection{UC19. Hỏi đáp với trợ giảng AI~\texorpdfstring{$\star$}{*}}\label{uc:UC19}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Sinh viên; Dịch vụ AI (phụ)}
+\ucrow{Mô tả}{Sinh viên đặt câu hỏi trong khi học. Trợ giảng AI trả lời dựa trên tài liệu của chương, kèm trích dẫn nguồn.}
+\ucrow{Tiền điều kiện}{Đang học một chương (UC18), chưa vượt giới hạn câu hỏi trong ngày (BR12).}
+\ucrow{Hậu điều kiện}{Câu hỏi và câu trả lời được lưu vào nhật ký hỏi đáp.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Sinh viên chọn ``Hỏi Lumen''. Bài giảng tạm dừng.
+\item Sinh viên nhập câu hỏi và gửi.
+\item Hệ thống kiểm tra quyền truy cập và số câu đã hỏi trong ngày.
+\item Hệ thống tìm tối đa 4 đoạn tài liệu liên quan nhất của chương (truy hồi theo từ khóa có trọng số TF-IDF).
+\item Hệ thống gửi trước danh sách nguồn trích dẫn để giao diện hiển thị.
+\item Hệ thống gửi câu hỏi kèm ngữ cảnh slide hiện tại và các đoạn tài liệu tới Dịch vụ AI, nhận câu trả lời dạng luồng và chuyển tiếp từng phần cho giao diện.
+\item Kết thúc luồng, hệ thống lưu nhật ký hỏi đáp.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 3a. Vượt giới hạn: báo ``Bạn đã hết lượt hỏi hôm nay''.
+\item 6a. Dịch vụ AI không phản hồi: báo ``Trợ giảng AI tạm thời không khả dụng''.
+\item 4a. Chương chưa có tài liệu: AI chỉ dựa trên nội dung slide, và nói rõ khi không đủ thông tin.
+\end{itemize}
+
+
+\subsubsection{UC20. Xem bảng điều khiển học tập}\label{uc:UC20}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Sinh viên; Dịch vụ AI (phụ)}
+\ucrow{Tiền điều kiện}{Đã đăng nhập với vai trò Sinh viên.}
+\ucrow{Hậu điều kiện}{Không thay đổi dữ liệu.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Sinh viên mở trang chủ.
+\item Hệ thống hiển thị số chương đã hoàn thành, chuỗi ngày học, tiến độ từng khóa học và lịch sử bài kiểm tra (điểm hoặc ``Chờ chấm'').
+\item Hệ thống tóm tắt tiến độ và nhờ Dịch vụ AI đề xuất 3 gợi ý học tập.
+\end{enumerate}
+
+\noindent\textbf{Luồng thay thế}\par
+\begin{itemize}
+\item 3a. Dịch vụ AI lỗi: hiển thị gợi ý mặc định.
+\end{itemize}
+
+
+\subsubsection{UC21. Xem thống kê khóa học}\label{uc:UC21}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Tiền điều kiện}{Giảng viên sở hữu khóa học.}
+\ucrow{Hậu điều kiện}{Không thay đổi dữ liệu.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn ``Thống kê'' của một khóa học.
+\item Hệ thống hiển thị số sinh viên, điểm trung bình, số câu hỏi AI, phân bố mức độ tham gia (BR15).
+\item Hệ thống hiển thị bảng từng sinh viên: trạng thái, điểm, số câu hỏi, tiến độ.
+\item Giảng viên chọn một chương. Hệ thống hiển thị bản đồ nhiệt số lần xem lại và số câu hỏi theo từng slide.
+\end{enumerate}
+
+
+\subsubsection{UC22. Xuất báo cáo CSV}\label{uc:UC22}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Giảng viên}
+\ucrow{Tiền điều kiện}{Đang ở màn hình thống kê (UC21).}
+\ucrow{Hậu điều kiện}{Trình duyệt tải về tệp CSV.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Giảng viên chọn ``Xuất CSV''.
+\item Hệ thống tạo tệp CSV gồm: sinh viên, trạng thái, điểm trung bình, số câu hỏi AI, tiến độ.
+\item Trình duyệt tải tệp \code{<tên khóa học>_analytics.csv}.
+\end{enumerate}
+
+
+\subsubsection{UC23. Xem thông báo}\label{uc:UC23}
+
+\begin{ucspec}
+\ucrow{Tác nhân}{Người dùng}
+\ucrow{Tiền điều kiện}{Đã đăng nhập.}
+\ucrow{Hậu điều kiện}{Thông báo được chọn đánh dấu đã đọc.}
+\end{ucspec}
+
+\noindent\textbf{Luồng chính}\par
+\begin{enumerate}
+\item Biểu tượng chuông hiển thị số thông báo chưa đọc (cập nhật mỗi 30 giây).
+\item Người dùng mở chuông. Hệ thống hiển thị 20 thông báo gần nhất.
+\item Người dùng chọn một thông báo. Hệ thống đánh dấu đã đọc và chuyển đến trang liên quan.
+\end{enumerate}
+
+\textbf{Luồng con}: ``Đánh dấu tất cả đã đọc''.
+
+
+\subsection{Bảng chú giải}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|p{3.6cm}|X|}
+\caption{Bảng chú giải}\label{tab:glossary}\\
+\hline
+\textbf{Thuật ngữ} & \textbf{Định nghĩa} \\ \hline
+\endfirsthead
+\hline \textbf{Thuật ngữ} & \textbf{Định nghĩa} \\ \hline
+\endhead
+Khóa học & Tập hợp có thứ tự các chương do một giảng viên sở hữu. Có trạng thái \emph{Nháp} hoặc \emph{Đã xuất bản}. \\ \hline
+Chương & Một đơn vị bài giảng gồm các slide, tài liệu tham khảo và tối đa một bài kiểm tra. \\ \hline
+Slide & Một trang trình chiếu: tiêu đề, gạch đầu ý, nội dung HTML và kịch bản thuyết giảng. \\ \hline
+Kịch bản & Văn bản giảng viên ảo đọc thành tiếng cho một slide. \\ \hline
+Trạng thái kịch bản & Trạng thái của chương: \emph{Chờ duyệt}, \emph{Đang xử lý} (AI đang sinh) hoặc \emph{Đã duyệt}. \\ \hline
+Giảng viên ảo (Lumen) & Nhân vật hoạt hình đọc kịch bản bằng giọng nói tổng hợp và trả lời câu hỏi. \\ \hline
+Mã tham gia & Chuỗi 6 ký tự để sinh viên ghi danh vào khóa học. \\ \hline
+Ghi danh & Quan hệ giữa sinh viên và khóa học sinh viên đã tham gia. \\ \hline
+Tài liệu & Tệp PDF/Word/PowerPoint giảng viên tải lên cho chương. \\ \hline
+Đoạn tài liệu (chunk) & Đoạn văn bản \textasciitilde{}120 từ trích từ tài liệu, đơn vị truy hồi cho hỏi đáp. \\ \hline
+Lập chỉ mục & Quá trình trích văn bản, chia đoạn và lưu đoạn để truy hồi. \\ \hline
+Truy hồi (RAG) & Chọn các đoạn tài liệu liên quan để làm ngữ cảnh cho câu trả lời của AI. \\ \hline
+Tác vụ nền (Job) & Công việc dài (sinh bài giảng, lập chỉ mục) chạy ngoài luồng xử lý yêu cầu, có trạng thái và tiến độ. \\ \hline
+Lượt làm bài & Một lần sinh viên nộp bài kiểm tra; gồm các câu trả lời và điểm. \\ \hline
+Chờ chấm & Trạng thái lượt làm bài còn câu tự luận/nộp tệp chưa được giảng viên chấm. \\ \hline
+Bản đồ nhiệt & Biểu đồ số lần xem lại và số câu hỏi theo từng slide. \\ \hline
+Chuỗi ngày học & Số ngày liên tiếp sinh viên có hoạt động học. \\ \hline
+\end{xltabular}}
+
+\section{Yêu cầu phi chức năng (đặc tả bổ sung)}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|p{1.8cm}|p{2.2cm}|X|X|}
+\caption{Yêu cầu phi chức năng}\label{tab:nfr}\\
+\hline
+\textbf{Nhóm} & \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Cách đáp ứng / kiểm chứng} \\ \hline
+\endfirsthead
+\hline \textbf{Nhóm} & \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Cách đáp ứng / kiểm chứng} \\ \hline
+\endhead
+Tính khả dụng & NFR-USA-01 & Giao diện dùng được trên màn hình ≥ 375 px cho luồng học của sinh viên. & Bố cục co giãn, kiểm thử ở 375 px. \\ \hline
+ & NFR-USA-02 & Mọi lỗi hiển thị thông điệp dễ hiểu, không lộ chi tiết kỹ thuật. & Lỗi API chuẩn hóa thành \code{{error: {code, message}}}. \\ \hline
+ & NFR-USA-03 & Thao tác dài (sinh bài giảng, lập chỉ mục) hiển thị tiến độ. & Tác vụ nền có \code{progress} và \code{stage_label}; giao diện hỏi định kỳ. \\ \hline
+Hiệu năng & NFR-PER-01 & Các API đọc/ghi thông thường phản hồi < 500 ms với dữ liệu demo. & Kiểm thử tích hợp (Chương 6). \\ \hline
+ & NFR-PER-02 & Câu trả lời hỏi đáp bắt đầu hiển thị trong vòng vài giây. & Truyền luồng SSE, gửi nguồn trích dẫn trước. \\ \hline
+ & NFR-PER-03 & Tải lên tài liệu không chặn yêu cầu khác. & Lập chỉ mục chạy trong tác vụ nền. \\ \hline
+Tin cậy & NFR-REL-01 & Tác vụ nền không bị mất khi máy chủ khởi động lại. & Bảng \code{jobs} lưu bền; khởi động lại thì đưa tác vụ dở vào hàng đợi; bộ xử lý lũy đẳng. \\ \hline
+ & NFR-REL-02 & Lỗi Dịch vụ AI không làm hỏng dữ liệu. & Thử lại tối đa 3 lần; thất bại thì trả chương về trạng thái cũ. \\ \hline
+Bảo mật & NFR-SEC-01 & Mật khẩu lưu dưới dạng băm bcrypt. & \code{security.hash_password}. \\ \hline
+ & NFR-SEC-02 & Mọi API (trừ đăng ký/đăng nhập/đặt lại mật khẩu) yêu cầu token hợp lệ; phân quyền theo vai trò và quyền sở hữu. & JWT + \code{require_teacher}/\code{require_student} + kiểm tra chủ sở hữu. \\ \hline
+ & NFR-SEC-03 & Khóa truy cập Dịch vụ AI chỉ nằm ở máy chủ. & Trình duyệt không gọi trực tiếp Dịch vụ AI. \\ \hline
+ & NFR-SEC-04 & Không tiết lộ email có tồn tại hay không. & UC02, UC04 trả cùng một thông điệp. \\ \hline
+Bảo trì & NFR-MNT-01 & Có thể thay nhà cung cấp AI, kho tệp, hàng đợi, dịch vụ email mà không sửa tầng nghiệp vụ. & Hệ thống con có giao diện (\code{ILLMService}, \code{IFileStorage}, \code{IJobQueue}, \code{IMailService}) + Factory. \\ \hline
+ & NFR-MNT-02 & Có kiểm thử tự động cho tầng nghiệp vụ và API. & pytest (Chương 6). \\ \hline
+Tương thích & NFR-CMP-01 & Chạy trên Chrome, Edge, Firefox bản mới. Giọng đọc dùng Web Speech API của trình duyệt. &  \\ \hline
+ & NFR-CMP-02 & CSDL SQLite (mặc định), chuyển PostgreSQL bằng cấu hình \code{DATABASE_URL}. & SQLAlchemy + Alembic. \\ \hline
+AI & NFR-AI-01 & Câu trả lời hỏi đáp chỉ dựa trên tài liệu của chương, có trích dẫn. & Lời nhắc hệ thống \code{QA_SYSTEM} + RAG. \\ \hline
+ & NFR-AI-02 & Hệ thống vẫn chạy được khi không có khóa AI. & Chế độ \code{offline} trả kết quả mẫu. \\ \hline
+\end{xltabular}}
+
+\subsection{Ngoài phạm vi}
+
+Các yêu cầu sau trong SRS ban đầu được đưa ra khỏi phạm vi phiên bản này (xem Chương 7, hướng phát triển):
+\begin{itemize}
+\item Sinh video người ảo thực (FR-32, FR-38 phần video). Thay bằng giảng viên ảo hoạt hình + giọng nói tổng hợp.
+\item Ghép kịch bản bằng kéo thả (FR-28).
+\item Cấu hình giảng viên ảo riêng cho từng chương (FR-37).
+\end{itemize}

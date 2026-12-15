@@ -1,0 +1,19 @@
+@startuml st-04-tac-vu
+!include ../_style.iuml
+title Máy trạng thái lớp Job (Tác vụ nền)
+
+[*] --> QUEUED : Job.queue(chapter_id, type)
+state "Chờ (QUEUED)" as QUEUED
+state "Đang chạy (PROCESSING)" as PROC : attempts += 1\nreport(progress, stage_label)
+state "Hoàn tất (DONE)" as DONE
+state "Thất bại (FAILED)" as FAILED : error\nhandler.on_failure()
+
+QUEUED --> PROC : start()\n[JobProcessor.dispatch]
+PROC --> DONE : complete()
+PROC --> QUEUED : schedule_retry(error)\n[can_retry(3)] (BR17)
+PROC --> FAILED : fail(error)\n[hết lượt thử]
+PROC --> QUEUED : requeue_after_restart()\n[máy chủ khởi động lại] (NFR-REL-01)
+DONE --> DONE : dispatch() lặp lại / bỏ qua (lũy đẳng)
+DONE --> [*]
+FAILED --> [*]
+@enduml

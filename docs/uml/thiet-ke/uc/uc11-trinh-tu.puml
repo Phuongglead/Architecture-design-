@@ -1,0 +1,56 @@
+@startuml uc11-trinh-tu
+!include ../../_style.iuml
+title UC11 Sinh bài giảng bằng AI – biểu đồ trình tự
+autonumber
+
+actor "Giảng viên" as T
+boundary ":ChapterAuthoringPage" as P
+boundary ":chapters router" as R
+control ":AuthoringController" as C
+entity "ch:Chapter" as CH
+participant ":IJobQueue" as Q
+control ":JobProcessor" as JP
+control ":ScriptGenerationHandler" as H
+participant ":ILLMService" as L
+participant ":EventBus" as B
+participant ":NotificationSubscriber" as NS
+
+T -> P : bấm "Generate with AI"
+P -> R : POST /chapters/{id}/generate
+R -> C : generate_lecture(teacher, id)
+C -> C : chapters.get_owned(); kiểm tra tài liệu đã lập chỉ mục
+C -> CH : start_generation()
+note right: PENDING/APPROVED → PROCESSING\n(nếu đã Đã duyệt: course.on_content_changed())
+C -> C : jobs.add(Job.queue(id, SCRIPT_GENERATION)); commit
+C -> Q : enqueue(job.id)
+C --> R : JobOut(status=queued)
+R --> P : 202
+loop mỗi 1,5 giây đến khi xong
+  P -> R : GET /chapters/{id}/job
+  R --> P : JobOut(progress, stage_label)
+end
+
+== Tác vụ nền ==
+Q -> JP : dispatch(job_id)
+JP -> JP : job.start()
+JP -> H : handle(job, db)
+H -> H : gom DocumentChunk của chương
+loop tối đa 3 lần khi lỗi/sai JSON
+  H -> L : complete(DECK_SYSTEM, deck_user(...))
+  L --> H : JSON danh sách slide
+end
+H -> CH : replace_slides([Slide...])
+H -> CH : complete_generation()
+note right: PROCESSING → APPROVED
+H -> H : job.complete()
+H -> B : publish([LectureGenerated], db)
+B -> NS : on_lecture_generated(e, db)
+NS -> NS : db.add(Notification("Lecture … is ready"))
+H -> H : db.commit()
+alt hết lượt thử (BR17)
+  JP -> JP : job.fail(msg)
+  JP -> H : on_failure(job, db)
+  H -> CH : fail_generation()
+  note right: PROCESSING → PENDING
+end
+@enduml

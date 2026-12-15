@@ -1,0 +1,40 @@
+\chapter{Kết luận}
+
+\section{Kết quả đạt được}
+
+Nhóm đã phân tích, thiết kế và xây dựng hệ thống \textbf{AI Lecturer} theo cách tiếp cận hướng đối tượng, dẫn dắt bởi ca sử dụng:
+\begin{itemize}
+  \item \textbf{Mô hình yêu cầu}: 6 gói chức năng, 23 ca sử dụng có đặc tả đầy đủ, 19 quy tắc nghiệp vụ, bảng chú giải và đặc tả bổ sung có truy vết về SRS.
+  \item \textbf{Thiết kế}: kiến trúc phân tầng với 7 hệ thống con có giao diện; 8 ca sử dụng cốt lõi được hiện thực hóa bằng biểu đồ lớp và biểu đồ trình tự; 4 máy trạng thái; lược đồ CSDL suy ra từ mô hình lớp. Toàn bộ 42 biểu đồ UML được vẽ bằng PlantUML và lưu cùng mã nguồn.
+  \item \textbf{Mã nguồn khớp với thiết kế}: mỗi gói UML là một thư mục, mỗi lớp thiết kế là một lớp cùng tên. Các mẫu Factory Method, Strategy, Observer, Command, Repository và State đều có trong mã chứ không chỉ trên biểu đồ.
+  \item \textbf{Chất lượng}: 87 ca kiểm thử tự động đều đạt, bao phủ 84\%; hai luồng trình diễn chạy trọn vẹn trên trình duyệt.
+\end{itemize}
+
+So với phiên bản ban đầu của dự án, đợt phân tích thiết kế này đã:
+\begin{itemize}
+  \item \textbf{tái cấu trúc} backend từ router chứa toàn bộ logic sang ba loại lớp biên -- điều khiển -- thực thể, với thực thể mang hành vi;
+  \item \textbf{phát hiện và sửa} hai lỗi nghiệp vụ: khóa học đã xuất bản vẫn chứa chương chưa duyệt (nay là BR05); sinh bài giảng khi tài liệu chưa lập chỉ mục xong;
+  \item \textbf{bổ sung} các ca sử dụng còn thiếu để mô hình khép kín: UC04 Đặt lại mật khẩu, UC16 Chấm bài tự luận, tự đăng xuất khi không hoạt động, sắp xếp chương, nộp tệp trả lời thật;
+  \item \textbf{sửa} lỗi mất bài kiểm tra cũ khi lưu bài mới không hợp lệ ở giao diện soạn bài.
+\end{itemize}
+
+\section{Hạn chế}
+
+\begin{itemize}
+  \item Kiến trúc triển khai mặc định chạy trên một máy (SQLite, hàng đợi trong tiến trình), chưa được thử tải ở quy mô lớn.
+  \item Giảng viên ảo là nhân vật hoạt hình cùng giọng đọc của trình duyệt, chưa phải video người thật như SRS ban đầu mô tả.
+  \item Truy hồi theo từ khóa còn hạn chế với câu hỏi diễn đạt khác tài liệu.
+  \item Giao diện chưa hỗ trợ tiếng Việt.
+\end{itemize}
+
+\section{Hướng phát triển}
+
+Vì các thành phần hạ tầng đều nằm sau giao diện, phần lớn hướng phát triển là \emph{thêm một cài đặt mới} chứ không phải sửa logic nghiệp vụ. Có thể đi dần về phía kiến trúc vi dịch vụ của bản thiết kế ban đầu:
+\begin{itemize}
+  \item \textbf{Truy hồi ngữ nghĩa}: thêm \code{VectorRetriever} cài đặt \code{IRetriever} dùng pgvector hoặc Qdrant.
+  \item \textbf{Mở rộng quy mô}: PostgreSQL, \code{RedisJobQueue} với nhiều tiến trình worker, \code{S3FileStorage}; tách worker thành dịch vụ riêng.
+  \item \textbf{Video người ảo}: thêm hệ thống con \code{IAvatarRenderer} và một \code{JobHandler} mới sinh video sau khi bài giảng được duyệt. Mẫu Command cho phép thêm loại tác vụ mà không sửa \code{JobProcessor}.
+  \item \textbf{Thông báo đa kênh}: đăng ký thêm bộ xử lý gửi email cho các sự kiện miền sẵn có (mẫu Observer).
+  \item \textbf{Câu hỏi mới}: thêm lớp con của \code{Question}, ví dụ câu điền khuyết tự chấm.
+  \item \textbf{Bản địa hóa} giao diện tiếng Việt và giọng đọc tiếng Việt.
+\end{itemize}

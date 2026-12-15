@@ -1,0 +1,24 @@
+@startuml uc-p4-kiem-tra
+!include ../_style.iuml
+left to right direction
+title P4. Kiểm tra – đánh giá
+
+actor "Giảng viên" as Teacher
+actor "Sinh viên" as Student
+
+rectangle "P4. Kiểm tra – đánh giá" {
+  usecase "UC14 Soạn bài kiểm tra" as UC14
+  usecase "UC15 Làm bài kiểm tra" as UC15
+  usecase "Tải tệp trả lời" as UP
+  usecase "UC16 Chấm bài tự luận" as UC16
+}
+
+Teacher --> UC14
+Student --> UC15
+Teacher --> UC16
+UP .> UC15 : <<extend>>
+note bottom of UC16
+  Chấm câu tự luận / nộp tệp:
+  0, 0.5 hoặc 1 điểm (BR10)
+end note
+@enduml

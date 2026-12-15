@@ -1,0 +1,141 @@
+% =====================================================================
+%  Báo cáo bài tập lớn IT3120 – Phân tích và thiết kế hệ thống
+%  Đề tài: AI Lecturer – nền tảng bài giảng do giảng viên ảo trình bày
+%  Biên dịch trên Overleaf bằng pdfLaTeX (Menu → Compiler: pdfLaTeX).
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- ngôn ngữ & phông chữ (tiếng Việt, mã hóa T5) ----------
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage{tgtermes}            % Times-like, hỗ trợ T5
+\usepackage{textcomp}
+
+% Ký hiệu Unicode thường gặp trong văn bản → lệnh LaTeX
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{21C4}{\ensuremath{\rightleftarrows}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\ge}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{2211}{\ensuremath{\Sigma}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2713}{\ensuremath{\checkmark}}
+\DeclareUnicodeCharacter{2605}{\ensuremath{\star}}
+\DeclareUnicodeCharacter{00AB}{\ensuremath{\ll}}
+\DeclareUnicodeCharacter{00BB}{\ensuremath{\gg}}
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{2026}{\ldots}
+\DeclareUnicodeCharacter{201C}{``}
+\DeclareUnicodeCharacter{201D}{''}
+
+% ---------- bố cục ----------
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parskip}{4pt}
+\usepackage{indentfirst}
+
+% ---------- bảng, hình, danh sách ----------
+\usepackage{graphicx}
+\graphicspath{{hinh/}}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{amssymb}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+        columns=fullflexible,keepspaces=true,showstringspaces=false}
+
+% ---------- tiêu đề chương / mục ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\bfseries\Large\centering}{CHƯƠNG \thechapter}{8pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\usepackage[hidelinks,unicode]{hyperref}
+
+% ---------- lệnh tiện ích ----------
+% \code{ten_ham} in tên định danh (cho phép dấu _)
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+% Hình UML: \hinh[tỉ lệ chiều rộng]{tệp}{chú thích}
+\newcommand{\hinh}[3][0.95]{%
+  \begin{figure}[H]\centering
+  \includegraphics[width=#1\linewidth,height=0.82\textheight,keepaspectratio]{#2}
+  \caption{#3}\label{fig:#2}\end{figure}}
+% Bảng đặc tả ca sử dụng
+\newenvironment{ucspec}{%
+  \par\noindent\small\renewcommand{\arraystretch}{1.25}%
+  \tabularx{\linewidth}{|>{\bfseries}p{3.3cm}|X|}\hline}%
+  {\endtabularx\par\medskip}
+\newcommand{\ucrow}[2]{#1 & #2 \\ \hline}
+
+% ---------- thông tin nhóm (CẬP NHẬT TRƯỚC KHI NỘP) ----------
+\newcommand{\TenDeTai}{AI Lecturer -- Nền tảng bài giảng\\do giảng viên ảo trình bày}
+\newcommand{\MaLop}{<Mã lớp>}
+\newcommand{\GVHD}{<Họ tên giảng viên hướng dẫn>}
+\newcommand{\Nhom}{<Số nhóm>}
+
+\begin{document}
+
+% ======================= TRANG BÌA =======================
+\begin{titlepage}
+  \centering
+  {\large ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}
+  {\large TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG\par}
+  \vspace{1.2cm}
+  \rule{0.6\linewidth}{0.6pt}\par\vspace{1.2cm}
+  {\Large\bfseries BÁO CÁO BÀI TẬP LỚN\par}
+  \vspace{0.3cm}
+  {\large Học phần IT3120 -- Phân tích và thiết kế hệ thống\par}
+  \vspace{1.6cm}
+  {\LARGE\bfseries \TenDeTai\par}
+  \vfill
+  \begin{tabular}{ll}
+    Giảng viên hướng dẫn: & \GVHD \\
+    Lớp: & \MaLop \\
+    Nhóm: & \Nhom \\
+  \end{tabular}\par\vspace{0.8cm}
+  \begin{tabular}{|l|l|l|}
+    \hline
+    \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Phụ trách} \\ \hline
+    <Thành viên 1> & <MSSV> & P1, P6 \\ \hline
+    <Thành viên 2> & <MSSV> & P2, P3 \\ \hline
+    <Thành viên 3> & <MSSV> & P4 \\ \hline
+    <Thành viên 4> & <MSSV> & P5 \\ \hline
+  \end{tabular}
+  \vfill
+  {\large Hà Nội, 2026\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\input{chuong/ch1-dat-van-de}
+\input{chuong/ch2-phan-tich-nghiep-vu}
+\input{chuong/ch3-phan-tich-yeu-cau}
+\input{chuong/ch4-thiet-ke}
+\input{chuong/ch5-thuc-hien-trien-khai}
+\input{chuong/ch6-thu-nghiem}
+\input{chuong/ch7-ket-luan}
+
+\appendix
+\titleformat{\chapter}[display]{\bfseries\Large\centering}{PHỤ LỤC \thechapter}{8pt}{\LARGE}
+\input{chuong/phu-luc-truy-vet}
+
+\end{document}

@@ -1,0 +1,50 @@
+\chapter{Đặt vấn đề}
+
+\section{Ngữ cảnh, hiện trạng và nhu cầu}
+
+Học trực tuyến đã trở thành một phần quen thuộc của đào tạo đại học. Bên cạnh các buổi học trên lớp, sinh viên ngày càng cần các bài giảng có thể xem lại bất cứ lúc nào, theo nhịp độ riêng của mình. Tuy nhiên, việc sản xuất bài giảng video chất lượng tốn rất nhiều công sức: giảng viên phải soạn slide, viết lời giảng, thu âm, quay hình và biên tập. Mỗi lần nội dung thay đổi, toàn bộ quy trình gần như phải lặp lại.
+
+Hiện trạng tại nhiều khoa, bộ môn có thể tóm tắt như sau:
+\begin{itemize}
+  \item Tài liệu môn học (giáo trình PDF, slide PowerPoint, ghi chú Word) đã có sẵn nhưng nằm rải rác, chủ yếu ở dạng ``đọc'' chứ không ở dạng ``nghe giảng''.
+  \item Các hệ thống quản lý học tập (LMS) như Moodle chủ yếu lưu trữ tài liệu và bài kiểm tra. Chúng không giúp tạo ra bài giảng, cũng không trả lời câu hỏi của sinh viên ngoài giờ.
+  \item Các dịch vụ tạo video người ảo thương mại có giá thành cao và không gắn với tài liệu của từng môn học.
+  \item Giảng viên thiếu số liệu chi tiết về việc học: sinh viên dừng ở slide nào, xem lại đoạn nào nhiều, hỏi gì.
+\end{itemize}
+
+Sự phát triển của các mô hình ngôn ngữ lớn (LLM) mở ra khả năng tự động hóa phần tốn công nhất: từ tài liệu sẵn có, máy có thể đề xuất bộ slide và lời giảng, đồng thời trả lời câu hỏi của sinh viên dựa trên chính tài liệu đó. Từ đó nảy sinh nhu cầu xây dựng một hệ thống cho phép:
+\begin{itemize}
+  \item giảng viên biến tài liệu sẵn có thành bài giảng có lời thuyết minh trong thời gian ngắn, vẫn giữ quyền kiểm duyệt nội dung;
+  \item sinh viên học với một ``giảng viên ảo'' đọc bài giảng, hỏi đáp tức thì và làm bài kiểm tra cuối chương;
+  \item giảng viên theo dõi tiến độ, điểm số và những slide khó để điều chỉnh bài giảng.
+\end{itemize}
+
+\section{Mô tả sơ bộ yêu cầu chức năng}
+
+Hệ thống \textbf{AI Lecturer} phục vụ hai nhóm người dùng chính là \emph{Giảng viên} và \emph{Sinh viên}, cùng hai hệ thống bên ngoài là \emph{Dịch vụ AI} và \emph{Dịch vụ Email}. Các chức năng được nhóm thành sáu gói:
+
+\begin{enumerate}
+  \item \textbf{Quản lý tài khoản}: đăng ký, đăng nhập, đăng xuất (kể cả tự đăng xuất khi không hoạt động), đặt lại mật khẩu qua email, cập nhật hồ sơ.
+  \item \textbf{Quản lý khóa học}: tạo khóa học với mã tham gia, quản lý và sắp xếp chương, cấu hình giảng viên ảo (tên, giọng đọc), xuất bản khóa học.
+  \item \textbf{Biên soạn bài giảng}: tải tài liệu (PDF, Word, PowerPoint) và lập chỉ mục, sinh bộ slide và kịch bản bằng AI, chỉnh sửa và duyệt bài giảng.
+  \item \textbf{Kiểm tra -- đánh giá}: soạn bài kiểm tra (trắc nghiệm, tự luận, nộp tệp), làm bài với chấm tự động phần trắc nghiệm, giảng viên chấm phần tự luận.
+  \item \textbf{Học tập}: tham gia khóa học bằng mã, học bài giảng do giảng viên ảo đọc, hỏi đáp với trợ giảng AI có trích dẫn nguồn, xem bảng điều khiển học tập.
+  \item \textbf{Theo dõi -- báo cáo}: thống kê khóa học, bản đồ nhiệt theo slide, xuất báo cáo CSV, thông báo trong ứng dụng.
+\end{enumerate}
+
+\section{Mô tả sơ bộ giải pháp}
+
+Hệ thống được xây dựng thành một ứng dụng web gồm hai phần:
+\begin{itemize}
+  \item \textbf{Giao diện} viết bằng Next.js (React, TypeScript), chạy trên trình duyệt. Giọng đọc của giảng viên ảo dùng Web Speech API có sẵn trong trình duyệt nên không tốn chi phí dịch vụ.
+  \item \textbf{Máy chủ ứng dụng} viết bằng Python với FastAPI, cung cấp REST API (\code{/api/v1}). Máy chủ được tổ chức theo \emph{mẫu kiến trúc phân tầng} (Presentation -- Application -- Domain -- Infrastructure). Các lớp thực thể mang hành vi và máy trạng thái của nghiệp vụ. Các hệ thống con (AI, lưu tệp, đọc tài liệu, hàng đợi tác vụ, email) đứng sau giao diện trừu tượng nên có thể thay thế.
+\end{itemize}
+
+Các kỹ thuật then chốt:
+\begin{itemize}
+  \item \textbf{Sinh bài giảng bất đồng bộ}: việc gọi Dịch vụ AI chạy trong tác vụ nền có lưu trạng thái bền vững, có thử lại và khôi phục khi máy chủ khởi động lại.
+  \item \textbf{Hỏi đáp có căn cứ (RAG)}: câu hỏi được đối chiếu với các đoạn tài liệu đã lập chỉ mục của chương. Câu trả lời được truyền dần về trình duyệt (Server-Sent Events) kèm trích dẫn nguồn.
+  \item \textbf{Chế độ ngoại tuyến}: khi không có khóa API, hệ thống dùng dịch vụ AI mẫu để vẫn chạy và kiểm thử được toàn bộ luồng.
+\end{itemize}
+
+Quá trình phân tích, thiết kế tuân theo cách tiếp cận \emph{hướng đối tượng, dẫn dắt bởi ca sử dụng} của RUP: mô hình ca sử dụng (Chương 3) dẫn đến kiến trúc và thiết kế ca sử dụng (Chương 4), từ đó đến mã nguồn (Chương 5) và kịch bản kiểm thử (Chương 6). Mỗi lớp trong các biểu đồ thiết kế đều có lớp tương ứng trong mã nguồn.

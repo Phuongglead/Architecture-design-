@@ -1,0 +1,76 @@
+@startuml uc10-lop
+!include ../../_style.iuml
+title UC10 Tải lên tài liệu – biểu đồ lớp thiết kế
+
+class ChapterAuthoringPage <<boundary>> {
+  +onUpload(file)
+}
+class "materials router" as R <<boundary>> {
+  +upload_material(chapter_id, file) : MaterialOut
+}
+class AuthoringController <<control>> {
+  +upload_material(teacher, chapter_id, filename, data) : MaterialOut
+  -_enqueue(chapter, job_type) : Job
+}
+class ChapterRepository {
+  +get_owned(chapter_id, owner_id) : Chapter
+}
+class DocumentParserFactory {
+  +{static} file_type_for(filename) : str
+  +{static} for_file_type(file_type) : IDocumentParser
+}
+interface IFileStorage {
+  +write(key, data) : str
+  +read(key) : bytes
+  +{static} new_key(folder, filename) : str
+}
+interface IJobQueue {
+  +enqueue(job_id)
+}
+class Chapter <<entity>>
+class Material <<entity>> {
+  +file_name : str
+  +file_type : str
+  +file_path : str
+  +embed_status : str
+  +start_indexing()
+  +index(contents : list[str])
+  +fail_indexing()
+}
+class DocumentChunk <<entity>> {
+  +content : str
+  +source_label : str
+}
+class Job <<entity>> {
+  +{static} queue(chapter_id, job_type) : Job
+}
+class JobProcessor <<control>> {
+  +dispatch(job_id)
+}
+class IngestionHandler <<control>> {
+  +handle(job, db)
+}
+interface IDocumentParser {
+  +extract_text(data) : str
+}
+class TextChunker {
+  +split(text) : list[str]
+}
+
+ChapterAuthoringPage ..> R : POST /chapters/{id}/materials
+R --> AuthoringController
+AuthoringController --> ChapterRepository
+AuthoringController ..> DocumentParserFactory : file_type_for()
+AuthoringController --> IFileStorage
+AuthoringController --> IJobQueue
+AuthoringController ..> Job : <<create>>
+Chapter "1" *-- "0..*" Material
+Material "1" *-- "0..*" DocumentChunk
+IJobQueue ..> JobProcessor
+JobProcessor --> IngestionHandler
+IngestionHandler --> IFileStorage
+IngestionHandler ..> DocumentParserFactory : for_file_type()
+IngestionHandler --> TextChunker
+DocumentParserFactory ..> IDocumentParser
+IngestionHandler ..> Material
+@enduml

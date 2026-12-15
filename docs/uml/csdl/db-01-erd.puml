@@ -1,0 +1,181 @@
+@startuml db-01-erd
+!include ../_style.iuml
+title Mô hình dữ liệu quan hệ (lược đồ vật lý)
+hide circle
+skinparam linetype ortho
+
+entity users {
+  * id : INTEGER <<PK>>
+  --
+  * name : VARCHAR(120)
+  * email : VARCHAR(255) <<UNIQUE>>
+  * password_hash : VARCHAR(255)
+  * role : VARCHAR(16)
+  * created_at : DATETIME
+  last_login_at : DATETIME
+  * streak_days : INTEGER
+  streak_last_date : VARCHAR(10)
+  reset_token_hash : VARCHAR(64)
+  reset_token_expires_at : DATETIME
+}
+entity courses {
+  * id : INTEGER <<PK>>
+  --
+  * owner_id : INTEGER <<FK users>>
+  * name : VARCHAR(200)
+  * join_code : VARCHAR(12) <<UNIQUE>>
+  * status : VARCHAR(16)
+  * created_at : DATETIME
+  * avatar_name : VARCHAR(60)
+  * voice_persona : VARCHAR(40)
+}
+entity chapters {
+  * id : INTEGER <<PK>>
+  --
+  * course_id : INTEGER <<FK courses>>
+  * title : VARCHAR(200)
+  * order_index : INTEGER
+  * script_status : VARCHAR(16)
+}
+entity slides {
+  * id : INTEGER <<PK>>
+  --
+  * chapter_id : INTEGER <<FK chapters>>
+  * order_index : INTEGER
+  * kicker, title : VARCHAR
+  * bullets, takeaways : JSON
+  * html, script : TEXT
+}
+entity materials {
+  * id : INTEGER <<PK>>
+  --
+  * chapter_id : INTEGER <<FK chapters>>
+  * file_name : VARCHAR(255)
+  * file_type : VARCHAR(12)
+  * file_path : VARCHAR(500)
+  * size_bytes : INTEGER
+  * embed_status : VARCHAR(16)
+  * uploaded_at : DATETIME
+}
+entity document_chunks {
+  * id : INTEGER <<PK>>
+  --
+  * chapter_id : INTEGER <<FK chapters>>
+  material_id : INTEGER <<FK materials>>
+  * chunk_index : INTEGER
+  * content : TEXT
+  * source_label : VARCHAR(160)
+  * status : VARCHAR(16)
+}
+entity quizzes {
+  * id : INTEGER <<PK>>
+  --
+  * chapter_id : INTEGER <<FK chapters>>
+  * title : VARCHAR(200)
+  * created_at : DATETIME
+}
+entity quiz_questions {
+  * id : INTEGER <<PK>>
+  --
+  * quiz_id : INTEGER <<FK quizzes>>
+  * order_index : INTEGER
+  * type : VARCHAR(8) <<discriminator>>
+  * text : TEXT
+  * options : JSON
+  correct_index : INTEGER
+}
+entity quiz_attempts {
+  * id : INTEGER <<PK>>
+  --
+  * quiz_id : INTEGER <<FK quizzes>>
+  * student_id : INTEGER <<FK users>>
+  * status : VARCHAR(16)
+  score : FLOAT
+  * created_at : DATETIME
+  graded_at : DATETIME
+}
+entity quiz_answers {
+  * id : INTEGER <<PK>>
+  --
+  * attempt_id : INTEGER <<FK quiz_attempts>>
+  * question_id : INTEGER <<FK quiz_questions>>
+  response : JSON
+  awarded : FLOAT
+  * auto_graded : BOOLEAN
+  * feedback : TEXT
+}
+entity enrollments {
+  * id : INTEGER <<PK>>
+  --
+  * student_id : INTEGER <<FK users>>
+  * course_id : INTEGER <<FK courses>>
+  * enrolled_at, last_accessed_at : DATETIME
+  last_chapter_id : INTEGER
+  UNIQUE(student_id, course_id)
+}
+entity student_progress {
+  * id : INTEGER <<PK>>
+  --
+  * student_id : INTEGER <<FK users>>
+  * chapter_id : INTEGER <<FK chapters>>
+  * completion_percentage : FLOAT
+  * time_spent_seconds : INTEGER
+  * last_slide_index : INTEGER
+  * slides_visited : JSON
+  * slide_replays : JSON
+  * started_at, updated_at : DATETIME
+  UNIQUE(student_id, chapter_id)
+}
+entity ai_chat_logs {
+  * id : INTEGER <<PK>>
+  --
+  * session_id : VARCHAR(64)
+  * student_id : INTEGER <<FK users>>
+  * chapter_id : INTEGER <<FK chapters>>
+  * slide_index : INTEGER
+  * question, response : TEXT
+  * created_at : DATETIME
+}
+entity notifications {
+  * id : INTEGER <<PK>>
+  --
+  * user_id : INTEGER <<FK users>>
+  * message : VARCHAR(300)
+  link_route : VARCHAR(200)
+  * read : BOOLEAN
+  * created_at : DATETIME
+}
+entity jobs {
+  * id : INTEGER <<PK>>
+  --
+  * chapter_id : INTEGER <<FK chapters>>
+  * type : VARCHAR(40)
+  * status : VARCHAR(16)
+  * progress : INTEGER
+  * stage_label : VARCHAR(80)
+  error : VARCHAR(500)
+  * attempts : INTEGER
+  * created_at, updated_at : DATETIME
+}
+
+users ||--o{ courses
+courses ||--o{ chapters
+chapters ||--o{ slides
+chapters ||--o{ materials
+materials |o--o{ document_chunks
+chapters ||--o{ document_chunks
+chapters ||--o{ quizzes
+quizzes ||--o{ quiz_questions
+quizzes ||--o{ quiz_attempts
+users ||--o{ quiz_attempts
+quiz_attempts ||--|{ quiz_answers
+quiz_questions ||--o{ quiz_answers
+users ||--o{ enrollments
+courses ||--o{ enrollments
+users ||--o{ student_progress
+chapters ||--o{ student_progress
+users ||--o{ ai_chat_logs
+chapters ||--o{ ai_chat_logs
+users ||--o{ notifications
+chapters ||--o{ jobs
+@enduml

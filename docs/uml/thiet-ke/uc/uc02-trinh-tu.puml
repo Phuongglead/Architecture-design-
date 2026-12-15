@@ -1,0 +1,41 @@
+@startuml uc02-trinh-tu
+!include ../../_style.iuml
+title UC02 Đăng nhập – biểu đồ trình tự
+autonumber
+
+actor "Khách" as G
+boundary ":LoginPage" as P
+boundary ":AuthProvider" as AP
+boundary ":auth router" as R
+control ":AccountController" as C
+participant ":UserRepository" as UR
+entity "user:User" as U
+participant "security" as S
+
+G -> P : nhập email, mật khẩu; bấm Đăng nhập
+P -> AP : login(email, password)
+AP -> R : POST /api/v1/auth/login {email, password}
+R -> C : login(email, password)
+C -> UR : find_by_email(email)
+UR --> C : user | None
+alt không tìm thấy hoặc sai mật khẩu
+  C -> S : verify_password(password, user.password_hash)
+  S --> C : False
+  C --> R : raise UnauthorizedError("invalid_credentials")
+  R --> AP : 401 {error}
+  AP --> P : ApiError
+  P --> G : "Email hoặc mật khẩu không đúng"
+else hợp lệ
+  C -> S : verify_password(...)
+  S --> C : True
+  C -> U : record_login()
+  C -> C : db.commit()
+  C -> S : create_access_token(user.id, user.role)
+  S --> C : JWT (hết hạn 8 giờ)
+  C --> R : TokenOut
+  R --> AP : 200 TokenOut
+  AP -> AP : setToken(); setUser()
+  AP --> P : user
+  P --> G : chuyển tới /teacher hoặc /student
+end
+@enduml

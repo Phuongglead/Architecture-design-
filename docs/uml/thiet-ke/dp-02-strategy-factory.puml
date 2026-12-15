@@ -1,0 +1,55 @@
+@startuml dp-02-strategy-factory
+!include ../_style.iuml
+title Mẫu Strategy + Factory: hệ thống con AI và composition root
+
+interface ILLMService {
+  +complete(system, user, max_tokens, temperature) : str
+  +stream(system, messages, max_tokens, temperature) : Iterator[str]
+  +health() : bool
+}
+class ClaudeService {
+  -_s : Settings
+  -_headers() : dict
+}
+class GroqService {
+  -_s : Settings
+}
+class OfflineService
+class "create_llm_service(settings)" as Factory <<function>>
+
+ILLMService <|.. ClaudeService
+ILLMService <|.. GroqService
+ILLMService <|.. OfflineService
+Factory ..> ILLMService : <<create>>
+
+class Container <<composition root>> {
+  +settings : Settings
+  +session_factory
+  +bus : EventBus
+  +llm : ILLMService
+  +storage : IFileStorage
+  +retriever : IRetriever
+  +mail : IMailService
+  +tts : ITextToSpeech | None
+  +processor : JobProcessor
+  +queue : IJobQueue
+}
+Container ..> Factory
+Container o--> ILLMService
+
+class LearningController <<control>> {
+  -llm : ILLMService
+  +ask(student, body) : Iterator[str]
+  +suggestions(student) : dict
+}
+class ScriptGenerationHandler <<control>> {
+  -llm : ILLMService
+}
+LearningController --> ILLMService
+ScriptGenerationHandler --> ILLMService
+
+note bottom of Factory
+  settings.ai_provider:
+  "claude" | "groq" | "offline"
+end note
+@enduml

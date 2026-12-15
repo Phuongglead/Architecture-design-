@@ -1,0 +1,22 @@
+@startuml uc-p5-hoc-tap
+!include ../_style.iuml
+left to right direction
+title P5. Học tập
+
+actor "Sinh viên" as Student
+actor "Dịch vụ AI" as AI <<system>>
+
+rectangle "P5. Học tập" {
+  usecase "UC17 Tham gia khóa học" as UC17
+  usecase "UC18 Học bài giảng" as UC18
+  usecase "UC19 Hỏi đáp với\ntrợ giảng AI" as UC19
+  usecase "UC20 Xem bảng điều khiển\nhọc tập" as UC20
+}
+
+Student --> UC17
+Student --> UC18
+Student --> UC20
+UC19 .> UC18 : <<extend>>
+UC19 --> AI
+UC20 --> AI
+@enduml

@@ -1,0 +1,64 @@
+@startuml dp-01-cau-hoi
+!include ../_style.iuml
+title Mẫu Factory Method + kế thừa/đa hình: phân cấp Question
+
+class Quiz <<entity>> {
+  +id : int
+  +title : str
+  +add_question(q : Question)
+  +submit(student : User, responses : dict) : QuizAttempt
+}
+
+abstract class Question <<entity>> {
+  +id : int
+  +order_index : int
+  +type : str
+  +text : str
+  +options : list[str]
+  +correct_index : int | None
+  +{static} create(type_, text, options, correct_index) : Question
+  +requires_manual_grading : bool
+  +validate(position : int)
+  +{abstract} grade(response) : GradeResult
+}
+
+class MultipleChoiceQuestion {
+  <<identity "mc">>
+  +requires_manual_grading = False
+  +validate(position)
+  +grade(response) : GradeResult
+}
+class EssayQuestion {
+  <<identity "text">>
+  +grade(response) : GradeResult
+}
+class FileUploadQuestion {
+  <<identity "file">>
+  +grade(response) : GradeResult
+}
+
+class GradeResult <<value>> {
+  +awarded : float | None
+  +needs_review : bool
+}
+
+class QuizAttempt <<entity>> {
+  +record_answer(q : Question, response) : QuizAnswer
+}
+
+Quiz "1" *-- "1..*" Question
+Question <|-- MultipleChoiceQuestion
+Question <|-- EssayQuestion
+Question <|-- FileUploadQuestion
+Question ..> GradeResult : <<create>>
+QuizAttempt ..> Question : grade()
+
+note right of Question::create
+  Factory Method: chọn lớp con theo mã loại
+  "mc" | "text" | "file"
+end note
+note bottom of QuizAttempt
+  record_answer() gọi question.grade(response)
+  — không rẽ nhánh theo loại câu hỏi
+end note
+@enduml

@@ -1,0 +1,51 @@
+@startuml uc16-trinh-tu
+!include ../../_style.iuml
+title UC16 Chấm bài tự luận – biểu đồ trình tự
+autonumber
+
+actor "Giảng viên" as T
+boundary ":GradingPage" as P
+boundary ":quiz router" as R
+control ":AssessmentController" as C
+participant ":AttemptRepository" as AR
+entity "attempt:QuizAttempt" as A
+entity "ans:QuizAnswer" as AN
+participant ":EventBus" as B
+participant ":NotificationSubscriber" as NS
+
+T -> P : mở "Grading"
+P -> R : GET /grading/pending
+R -> C : pending_attempts(teacher)
+C -> AR : pending_for_teacher(teacher.id)
+AR --> C : lượt làm Chờ chấm
+C --> P : list[PendingAttemptOut]
+T -> P : chọn một lượt làm
+P -> R : GET /attempts/{id}
+R -> C : attempt_review(teacher, id)
+C --> P : AttemptReviewOut (câu hỏi, câu trả lời, kết quả tự động)
+T -> P : chọn mức Đạt/Đạt một phần/Không đạt, nhận xét
+T -> P : bấm "Complete grading"
+P -> R : POST /attempts/{id}/grade {grades}
+R -> C : grade(teacher, id, grades)
+C -> AR : get(id) ; kiểm tra giảng viên sở hữu khóa học (BR19)
+loop mỗi mục chấm
+  C -> A : grade_manually(question_id, awarded, feedback)
+  A -> A : kiểm tra awarded ∈ {0, 0.5, 1} (BR10)
+  A -> AN : awarded, feedback
+end
+C -> A : complete_review()
+alt còn câu chưa chấm
+  A --> C : raise InvalidStateTransition("incomplete_review")
+  C --> P : 409 → "Còn câu chưa chấm"
+else đã chấm hết
+  A -> A : score = Σ awarded / số câu × 100; status = GRADED; graded_at (BR11)
+  A -> A : _record(AttemptGraded)
+  C -> B : publish_from(db, attempt)
+  B -> NS : on_attempt_graded(e, db)
+  NS -> NS : db.add(Notification → sinh viên)
+  C -> C : db.commit()
+  C --> R : AttemptReviewOut(status=graded, score)
+  R --> P : 200
+  P --> T : "Graded — … scored x%"; xóa khỏi hàng đợi
+end
+@enduml

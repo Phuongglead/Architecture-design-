@@ -1,0 +1,64 @@
+@startuml dp-04-command-jobs
+!include ../_style.iuml
+title Mẫu Command: xử lý tác vụ nền
+
+class JobProcessor {
+  -session_factory
+  -handlers : dict[JobType, JobHandler]
+  -settings : Settings
+  -queue : IJobQueue
+  +bind_queue(queue)
+  +dispatch(job_id : int)
+  +recover_pending()
+  -_retry_or_fail(job, handler, db, message)
+}
+
+abstract class JobHandler {
+  +job_type : JobType
+  +{abstract} handle(job : Job, db)
+  +on_failure(job : Job, db)
+}
+class IngestionHandler {
+  -storage : IFileStorage
+  -chunker : TextChunker
+  +handle(job, db)
+  +on_failure(job, db)
+}
+class ScriptGenerationHandler {
+  -llm : ILLMService
+  -bus : EventBus
+  -tts : ITextToSpeech
+  +handle(job, db)
+  +on_failure(job, db)
+}
+
+interface IJobQueue {
+  +enqueue(job_id : int)
+}
+class InProcessJobQueue
+class SynchronousJobQueue
+class RedisJobQueue
+
+class Job <<entity>> {
+  +type : str
+  +status : str
+  +attempts : int
+  +start()
+  +complete()
+  +schedule_retry(error)
+  +fail(error)
+}
+
+JobProcessor o--> "2" JobHandler
+JobHandler <|-- IngestionHandler
+JobHandler <|-- ScriptGenerationHandler
+JobProcessor --> IJobQueue : retry
+IJobQueue <|.. InProcessJobQueue
+IJobQueue <|.. SynchronousJobQueue
+IJobQueue <|.. RedisJobQueue
+InProcessJobQueue ..> JobProcessor : dispatch(job_id)
+SynchronousJobQueue ..> JobProcessor : dispatch(job_id)
+JobProcessor ..> Job
+class AuthoringController <<control>>
+AuthoringController ..> IJobQueue : enqueue()
+@enduml

@@ -1,0 +1,56 @@
+@startuml uc19-lop
+!include ../../_style.iuml
+title UC19 Hỏi đáp với trợ giảng AI – biểu đồ lớp thiết kế
+
+class AskPanel <<boundary>> {
+  +ask(question)
+}
+class "api.streamChat" as SC <<boundary>> {
+  +streamChat(body, handlers) : cancel
+}
+class "chat router" as R <<boundary>> {
+  +ask(body : ChatAskIn) : StreamingResponse
+}
+class LearningController <<control>> {
+  +ask(student, body) : Iterator[str]
+  -_open_chapter(student, chapter_id) : Chapter
+  -_answer_stream(sources, user_msg, log) : Iterator[str]
+}
+class ChatLogRepository {
+  +count_since(student_id, since) : int
+}
+interface IRetriever {
+  +retrieve(db, chapter_id, question, k) : list[(label, content)]
+}
+class KeywordRetriever
+interface ILLMService {
+  +stream(system, messages, ...) : Iterator[str]
+}
+class "prompts" as Pr <<utility>> {
+  +QA_SYSTEM
+  +slide_context(...)
+  +qa_user(question, passages, slide_ctx)
+}
+class Chapter <<entity>>
+class DocumentChunk <<entity>>
+class AIChatLog <<entity>> {
+  +session_id : str
+  +slide_index : int
+  +question : str
+  +response : str
+}
+class RateLimitedError <<exception>>
+
+AskPanel --> SC
+SC ..> R : POST /chat/ask (SSE)
+R --> LearningController
+LearningController --> ChatLogRepository
+LearningController --> IRetriever
+LearningController --> ILLMService
+LearningController ..> Pr
+LearningController ..> AIChatLog : <<create>>
+LearningController ..> RateLimitedError : <<throw>>
+IRetriever <|.. KeywordRetriever
+KeywordRetriever ..> DocumentChunk
+Chapter "1" *-- "0..*" DocumentChunk
+@enduml

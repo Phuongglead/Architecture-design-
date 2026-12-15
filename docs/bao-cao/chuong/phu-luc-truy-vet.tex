@@ -1,0 +1,37 @@
+\chapter{Ma trận truy vết}
+
+Bảng dưới đây nối mỗi ca sử dụng với yêu cầu trong SRS, thao tác của lớp điều khiển, các lớp thực thể chính và kịch bản kiểm thử. Có thể dùng nó để đi từ yêu cầu xuống mã nguồn và ngược lại.
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|p{1cm}|p{2cm}|X|X|p{1.9cm}|}
+\caption{Ma trận truy vết yêu cầu → thiết kế → kiểm thử}\label{tab:truy-vet}\\
+\hline
+\textbf{UC} & \textbf{SRS} & \textbf{Thao tác điều khiển} & \textbf{Thực thể / hệ thống con} & \textbf{Kịch bản} \\ \hline
+\endfirsthead
+\hline
+\textbf{UC} & \textbf{SRS} & \textbf{Thao tác điều khiển} & \textbf{Thực thể / hệ thống con} & \textbf{Kịch bản} \\ \hline
+\endhead
+UC01 & FR-02..05 & \code{AccountController.register} & \code{User} & KB01--03 \\ \hline
+UC02 & FR-01, 07 & \code{AccountController.login} & \code{User} & KB04, KB05 \\ \hline
+UC03 & FR-08 & \code{AuthProvider.logout}, bộ hẹn giờ không hoạt động & -- & Thủ công \\ \hline
+UC04 & FR-06 & \code{AccountController.request_password_reset}, \code{reset_password} & \code{User}, \code{IMailService} & KB06, KB07 \\ \hline
+UC05 & FR-12 & \code{AccountController.update_profile} & \code{User} & KB08 \\ \hline
+UC06 & FR-13, 14 & \code{CourseController.create_course} & \code{Course}, \code{Chapter} & KB09 \\ \hline
+UC07 & FR-19..22 & \code{CourseController.add_chapter}, \code{update_chapter}, \code{move_chapter}, \code{delete_chapter} & \code{Course}, \code{Chapter} & KB10 \\ \hline
+UC08 & FR-34..36 & \code{CourseController.configure_avatar} & \code{Course} & Thủ công \\ \hline
+UC09 & FR-15, 17 & \code{CourseController.publish} & \code{Course}, \code{Chapter} & KB11, KB12 \\ \hline
+UC10 & FR-23..26, 43, 44 & \code{AuthoringController.upload_material}, \code{IngestionHandler.handle} & \code{Material}, \code{DocumentChunk}, \code{Job}, \code{IFileStorage}, \code{IDocumentParser} & KB13--16 \\ \hline
+UC11 & FR-31, 38..40, 42 & \code{AuthoringController.generate_lecture}, \code{ScriptGenerationHandler.handle} & \code{Chapter}, \code{Slide}, \code{Job}, \code{ILLMService} & KB17--19 \\ \hline
+UC12 & FR-27, 29 & \code{AuthoringController.add_slide}, \code{edit_slide}, \code{delete_slide} & \code{Slide}, \code{Chapter} & KB12 \\ \hline
+UC13 & FR-30, 33 & \code{AuthoringController.approve} & \code{Chapter} & KB20 \\ \hline
+UC14 & FR-61..66 & \code{AssessmentController.create_quiz}, \code{quiz_for_teacher} & \code{Quiz}, \code{Question} & KB21, KB22 \\ \hline
+UC15 & FR-67..71 & \code{AssessmentController.submit}, \code{upload_answer_file} & \code{Quiz}, \code{QuizAttempt}, \code{QuizAnswer} & KB23--25 \\ \hline
+UC16 & FR-64, 65 & \code{AssessmentController.pending_attempts}, \code{grade} & \code{QuizAttempt}, \code{QuizAnswer} & KB25, KB26 \\ \hline
+UC17 & FR-45..48 & \code{LearningController.join_course} & \code{Course}, \code{Enrollment} & KB27 \\ \hline
+UC18 & FR-49..60, 79..81 & \code{LearningController.chapter_content}, \code{sync_progress} & \code{StudentProgress}, \code{Enrollment}, \code{User} & KB28, KB29 \\ \hline
+UC19 & FR-73..78 & \code{LearningController.ask} & \code{AIChatLog}, \code{IRetriever}, \code{ILLMService} & KB30--32 \\ \hline
+UC20 & FR-51, 72, 82..84 & \code{LearningController.dashboard}, \code{suggestions} & \code{AnalyticsRepository}, \code{ILLMService} & KB33 \\ \hline
+UC21 & FR-85..91 & \code{ReportingController.course_analytics}, \code{heatmap} & \code{AnalyticsRepository} & KB34, KB35 \\ \hline
+UC22 & FR-92..94 & \code{ReportingController.export_csv} & \code{AnalyticsRepository} & KB34 \\ \hline
+UC23 & FR-40 & \code{NotificationController.list_for}, \code{mark_read}, \code{mark_all_read} & \code{Notification}, \code{NotificationSubscriber} & KB36 \\ \hline
+\end{xltabular}}

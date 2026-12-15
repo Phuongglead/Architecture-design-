@@ -1,0 +1,18 @@
+@startuml st-03-luot-lam-bai
+!include ../_style.iuml
+title Máy trạng thái lớp QuizAttempt (Lượt làm bài)
+
+state c <<choice>>
+[*] --> c : Quiz.submit() / record_answer() cho mọi câu [UC15]
+c --> GRADED : [không câu nào chờ chấm]\n/ finalize_if_complete()
+c --> REVIEW : [có câu tự luận/nộp tệp có nội dung]\n/ raise AttemptAwaitingReview
+
+state "Chờ chấm (PENDING_REVIEW)" as REVIEW : score = NULL
+state "Đã chấm (GRADED)" as GRADED : score = Σ awarded / n × 100 (BR11)\ngraded_at
+
+REVIEW --> REVIEW : grade_manually(q, awarded ∈ {0; 0,5; 1}) (BR10)
+REVIEW --> REVIEW : complete_review()\n[còn câu chưa chấm] / raise InvalidStateTransition
+REVIEW --> GRADED : complete_review()\n[đã chấm hết] / raise AttemptGraded [UC16]
+GRADED --> GRADED : grade_manually() / raise InvalidStateTransition
+GRADED --> [*]
+@enduml

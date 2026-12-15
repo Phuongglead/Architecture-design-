@@ -1,0 +1,37 @@
+@startuml uc-01-tong-quan
+!include ../_style.iuml
+left to right direction
+title Biểu đồ ca sử dụng tổng quan
+
+actor "Khách" as Guest
+actor "Người dùng" as User
+actor "Giảng viên" as Teacher
+actor "Sinh viên" as Student
+actor "Dịch vụ AI" as AI <<system>>
+actor "Dịch vụ Email" as Mail <<system>>
+
+User <|-- Teacher
+User <|-- Student
+
+rectangle "AI Lecturer" {
+  usecase "Quản lý tài khoản\n(UC01–UC05)" as P1
+  usecase "Quản lý khóa học\n(UC06–UC09)" as P2
+  usecase "Biên soạn bài giảng\n(UC10–UC13)" as P3
+  usecase "Kiểm tra – đánh giá\n(UC14–UC16)" as P4
+  usecase "Học tập\n(UC17–UC20)" as P5
+  usecase "Theo dõi – báo cáo\n(UC21–UC23)" as P6
+}
+
+Guest --> P1
+User --> P1
+User --> P6
+Teacher --> P2
+Teacher --> P3
+Teacher --> P4
+Teacher --> P6
+Student --> P4
+Student --> P5
+P3 --> AI
+P5 --> AI
+P1 --> Mail
+@enduml

@@ -1,0 +1,42 @@
+@startuml uc09-trinh-tu
+!include ../../_style.iuml
+title UC09 Xuất bản khóa học – biểu đồ trình tự
+autonumber
+
+actor "Giảng viên" as T
+boundary ":CourseDetailPage" as P
+boundary ":courses router" as R
+control ":CourseController" as C
+participant ":CourseRepository" as CR
+entity "course:Course" as CO
+entity "ch:Chapter" as CH
+participant ":EventBus" as B
+
+T -> P : bấm "Xuất bản"
+P -> R : POST /courses/{id}/publish
+R -> C : publish(teacher, id)
+C -> CR : get_owned(id, teacher.id)
+CR --> C : course
+C -> CO : publish()
+alt đã xuất bản
+  CO --> C : raise InvalidStateTransition
+else
+  loop mỗi chương theo thứ tự
+    CO -> CH : is_ready
+    CH --> CO : True / False
+  end
+  alt có chương chưa duyệt hoặc không có chương (BR04)
+    CO --> C : raise CourseNotReady(problems)
+    C --> R : (lỗi lan ra)
+    R --> P : 409 {code: "incomplete", problems}
+    P --> T : liệt kê chương chưa đạt
+  else mọi chương Đã duyệt
+    CO -> CO : status = PUBLISHED
+    C -> B : publish_from(db, course)
+    C -> C : db.commit()
+    C --> R : CourseDetailOut
+    R --> P : 200
+    P --> T : hiển thị "Published" + mã tham gia
+  end
+end
+@enduml

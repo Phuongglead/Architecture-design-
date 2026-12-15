@@ -1,0 +1,54 @@
+@startuml dp-06-giao-dien
+!include ../_style.iuml
+title Mẫu thiết kế cho các lớp giao diện (frontend)
+
+class RootLayout <<layout>>
+class Providers <<provider>>
+class AuthProvider <<context provider>> {
+  +user : User | null
+  +login(email, password)
+  +register(...)
+  +logout()
+  -idle timer (BR14)
+}
+class ToastProvider <<context provider>>
+class "TeacherLayout / StudentLayout" as RoleLayout <<layout>>
+class Guard <<route guard>> {
+  +role : "teacher" | "student"
+}
+class AppShell <<layout>>
+class NotificationBell
+class "Trang (page.tsx)" as Page <<boundary>>
+class "api (fetch wrapper)" as Api {
+  +get/post/put/patch/del()
+  +upload(path, file, fields)
+  +blob(path)
+  +streamChat(body, handlers)
+}
+class ApiError {
+  +status : int
+  +code : str
+  +problems : str[]
+}
+
+RootLayout *-- Providers
+Providers *-- AuthProvider
+Providers *-- ToastProvider
+RoleLayout *-- Guard
+Guard *-- AppShell
+AppShell *-- NotificationBell
+AppShell *-- Page
+Page ..> Api
+Page ..> AuthProvider : useAuth()
+Page ..> ToastProvider : useToast()
+Api ..> ApiError : <<throw>>
+
+note right of Guard
+  Kiểm tra đăng nhập + vai trò
+  trước khi hiển thị trang
+end note
+note bottom of Api
+  Proxy tới REST API /api/v1;
+  gắn token, chuẩn hóa lỗi
+end note
+@enduml

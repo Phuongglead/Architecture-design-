@@ -1,0 +1,141 @@
+\chapter{Thực hiện và triển khai}
+
+\section{Cấu trúc mã nguồn và thành phần triển khai}
+
+\subsection{Cấu trúc thư mục}
+
+Mã nguồn gồm hai thành phần độc lập, \code{backend} (Python) và \code{frontend} (TypeScript). Cấu trúc thư mục của backend trùng với các gói trong kiến trúc logic (Hình~\ref{fig:arch-01-phan-tang}): mỗi gói UML là một thư mục, mỗi lớp thiết kế là một lớp Python cùng tên.
+
+\begin{lstlisting}[caption={Cấu trúc thư mục mã nguồn},label={lst:cay-thu-muc}]
+backend/
+  app/
+    main.py            FastAPI app: routers, error mapping, startup recovery
+    bootstrap.py       composition root (Container)
+    core/              config, database, security, errors
+    domain/            entity classes + business rules + state machines
+      user.py course.py material.py assessment.py learning.py
+      notification.py job.py events.py enums.py base.py
+    application/       control classes (one controller per use-case package)
+      account_controller.py course_controller.py authoring_controller.py
+      assessment_controller.py learning_controller.py reporting_controller.py
+      notifications.py events.py job_processor.py dto.py presenters.py
+    infrastructure/    subsystems behind interfaces
+      persistence/  repositories.py analytics.py
+      ai/           llm.py retriever.py tts.py prompts.py
+      storage/      file_storage.py
+      parsing/      document_parser.py
+      messaging/    job_queue.py worker.py
+      mail/         mail_service.py
+    api/               boundary: deps.py + routers/*.py
+    seed.py            demo data
+  migrations/          Alembic revisions
+  tests/               pytest suites (domain, API, jobs, features)
+frontend/
+  app/                 Next.js routes (login, register, forgot-password,
+                       reset-password, teacher/*, student/*)
+  components/          AppShell, Guard, AskPanel, QuizBuilder, ...
+  lib/                 api.ts, types.ts, tts.ts
+docs/
+  uml/                 PlantUML sources of every diagram in this report
+  bao-cao/             this LaTeX report
+\end{lstlisting}
+
+\begin{table}[H]\centering\small
+\caption{Quy mô mã nguồn (số dòng khác rỗng)}\label{tab:quy-mo}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|l|r|}
+\hline
+\textbf{Thành phần} & \textbf{Tầng} & \textbf{Số dòng} \\ \hline
+\code{backend/app/domain} & Domain & 910 \\ \hline
+\code{backend/app/application} & Application (control) & 1\,287 \\ \hline
+\code{backend/app/api} & Application (boundary) & 426 \\ \hline
+\code{backend/app/infrastructure} & Infrastructure & 1\,139 \\ \hline
+\code{backend/app/core} & Dùng chung & 227 \\ \hline
+\code{backend/tests} & Kiểm thử & 1\,206 \\ \hline
+\code{frontend} (app, components, lib) & Presentation & 5\,151 \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Thành phần triển khai}
+
+\begin{table}[H]\centering\small
+\caption{Các thành phần triển khai}\label{tab:thanh-phan}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|p{4cm}|X|}
+\hline
+\textbf{Thành phần} & \textbf{Mô tả} \\ \hline
+Ứng dụng web (\code{frontend}) & Bản dựng Next.js (\code{npm run build}), chạy bằng \code{next start} hoặc triển khai lên Vercel (\code{vercel.json}). \\ \hline
+Máy chủ API (\code{app.main:app}) & Ứng dụng ASGI chạy bằng Uvicorn. Phục vụ REST API, SSE và tài liệu OpenAPI tại \code{/docs}. \\ \hline
+Worker (\code{app.infrastructure.messaging.worker}) & Tiến trình tùy chọn xử lý tác vụ nền khi dùng Redis; cũng quét bảng \code{jobs} định kỳ để không bỏ sót tác vụ. \\ \hline
+Lược đồ CSDL (\code{migrations}) & Các bản di trú Alembic: \code{5e14abac2f64} (lược đồ đầu), \code{ec1fa7a662fb} (mô hình IT3120). \\ \hline
+Dữ liệu mẫu (\code{app.seed}) & Tạo giảng viên, sinh viên, một khóa học đã xuất bản, một khóa học nháp và một bài làm chờ chấm để trình diễn. \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Môi trường triển khai}
+
+\begin{table}[H]\centering\small
+\caption{Công nghệ và phiên bản}\label{tab:cong-nghe}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{|p{3.6cm}|p{3.2cm}|X|}
+\hline
+\textbf{Thành phần} & \textbf{Phiên bản} & \textbf{Vai trò} \\ \hline
+Python & 3.12 & Ngôn ngữ backend \\ \hline
+FastAPI, Uvicorn & 0.115+, 0.32+ & Khung REST API, máy chủ ASGI \\ \hline
+SQLAlchemy, Alembic & 2.0, 1.13+ & ORM, di trú lược đồ \\ \hline
+Pydantic & 2.x & DTO, kiểm tra dữ liệu vào \\ \hline
+python-jose, bcrypt & 3.3+, 4.x & JWT, băm mật khẩu \\ \hline
+pypdf, python-docx, python-pptx & 5+, 1.1+, 1.0+ & Đọc tài liệu PDF, Word, PowerPoint \\ \hline
+httpx & 0.27+ & Gọi Dịch vụ AI \\ \hline
+pytest, pytest-cov & 9.x & Kiểm thử tự động \\ \hline
+Node.js & 18+ (thử nghiệm trên 22) & Chạy và dựng frontend \\ \hline
+Next.js, React, TypeScript & 16.2, 19.2, 5.x & Giao diện \\ \hline
+SQLite / PostgreSQL & 3.x / 15+ & CSDL (chọn qua \code{DATABASE_URL}) \\ \hline
+PlantUML & 1.2026.10 & Vẽ toàn bộ biểu đồ UML \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Cấu hình}
+
+Mọi lựa chọn hạ tầng là tham số cấu hình trong \code{backend/.env} (mẫu: \code{backend/.env.example}). Composition root đọc các tham số này để chọn cài đặt của từng hệ thống con.
+
+\begin{table}[H]\centering\small
+\caption{Tham số cấu hình chính}\label{tab:cau-hinh}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{|p{4.2cm}|p{3.4cm}|X|}
+\hline
+\textbf{Tham số} & \textbf{Mặc định} & \textbf{Ý nghĩa} \\ \hline
+\code{AI_PROVIDER} & \code{offline} & \code{claude} | \code{groq} | \code{offline} \\ \hline
+\code{TTS_PROVIDER} & \code{browser} & Đọc bằng trình duyệt hoặc \code{groq} \\ \hline
+\code{DATABASE_URL} & SQLite cục bộ & Chuỗi kết nối SQLAlchemy \\ \hline
+\code{STORAGE_BACKEND} & \code{local} & \code{local} | \code{s3} \\ \hline
+\code{BROKER_URL} & rỗng & Rỗng: luồng nội tiến trình; \code{redis://...}: Redis + worker \\ \hline
+\code{MAIL_BACKEND} & \code{console} & \code{console} (in ra log) | \code{smtp} \\ \hline
+\code{JWT_EXPIRE_HOURS} & 8 & Thời hạn phiên (BR14) \\ \hline
+\code{RESET_TOKEN_MINUTES} & 15 & Hạn liên kết đặt lại mật khẩu (BR13) \\ \hline
+\code{DAILY_QA_LIMIT} & 50 & Giới hạn câu hỏi AI mỗi ngày (BR12) \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Cài đặt và chạy}
+
+\begin{lstlisting}[caption={Các lệnh cài đặt và chạy},label={lst:chay}]
+# Backend (port 2623)
+cd backend
+uv sync                                  # creates .venv from pyproject/uv.lock
+cp .env.example .env                     # AI_PROVIDER=offline works without keys
+uv run alembic upgrade head              # create / migrate the schema
+uv run python -m app.seed                # demo data
+uv run uvicorn app.main:app --port 2623  # API docs: http://localhost:2623/docs
+uv run pytest --cov=app                  # automated tests
+
+# Frontend (port 3000)
+cd frontend
+npm ci
+npm run dev                              # http://localhost:3000
+
+# Optional background worker (with BROKER_URL=redis://localhost:6379/0)
+uv run python -m app.infrastructure.messaging.worker
+\end{lstlisting}
+
+Tài khoản demo sau khi nạp dữ liệu mẫu: giảng viên \code{linh.pham@hust.edu.vn} / \code{Teach123}; sinh viên \code{an.nguyen@sis.hust.edu.vn} / \code{Learn123}; mã tham gia khóa học \code{SE204X}. Với \code{MAIL_BACKEND=console}, liên kết đặt lại mật khẩu được in ra log của máy chủ API.

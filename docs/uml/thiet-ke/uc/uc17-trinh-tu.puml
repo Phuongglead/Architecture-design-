@@ -1,0 +1,38 @@
+@startuml uc17-trinh-tu
+!include ../../_style.iuml
+title UC17 Tham gia khóa học – biểu đồ trình tự
+autonumber
+
+actor "Sinh viên" as S
+boundary ":MyCoursesPage" as P
+boundary ":enroll router" as R
+control ":LearningController" as C
+participant ":CourseRepository" as CR
+entity "course:Course" as CO
+entity "enr:Enrollment" as E
+
+S -> P : bấm "Join course", nhập mã
+P -> R : POST /enroll {join_code}
+R -> C : join_course(student, join_code)
+C -> CR : find_by_join_code(code)  (chuẩn hóa: trim, upper)
+CR --> C : course | None
+alt không có hoặc chưa xuất bản
+  C --> R : raise NotFoundError("invalid_code")
+  R --> P : 404
+  P --> S : "Mã khóa học không hợp lệ"
+else
+  C -> CO : is_enrolled(student.id)
+  alt đã ghi danh
+    C --> R : raise ConflictError("already_enrolled")
+    R --> P : 409
+    P --> S : "Bạn đã tham gia khóa học này"
+  else
+    C -> E ** : new Enrollment(student_id)
+    C -> CO : enrollments.append(enr)
+    C -> C : db.commit()
+    C --> R : EnrolledCourseOut
+    R --> P : 201
+    P --> S : khóa học xuất hiện trong danh sách
+  end
+end
+@enduml

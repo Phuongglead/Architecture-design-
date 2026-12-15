@@ -1,0 +1,44 @@
+@startuml act-uc15-lam-bai
+!include ../_style.iuml
+title Biểu đồ hoạt động UC15 – Làm bài kiểm tra (và chuyển tiếp UC16)
+
+|Sinh viên|
+start
+:Mở bài kiểm tra;
+|Hệ thống|
+if (Đã tham gia khóa học\nđã xuất bản? (BR18)) then (không)
+  :Báo "Bạn chưa tham gia khóa học";
+  stop
+endif
+:Hiển thị câu hỏi (không kèm đáp án);
+|Sinh viên|
+repeat
+  if (Loại câu hỏi) then (trắc nghiệm)
+    :Chọn phương án;
+  elseif () then (tự luận)
+    :Nhập câu trả lời;
+  else (nộp tệp)
+    :Tải tệp lên;
+  endif
+repeat while (Còn câu chưa trả lời?) is (có)
+:Nộp bài;
+|Hệ thống|
+:Tạo lượt làm bài;
+repeat
+  :question.grade(câu trả lời)\n(đa hình theo loại câu hỏi);
+repeat while (Còn câu?) is (có)
+if (Còn câu chờ chấm?) then (có)
+  :Lượt làm → Chờ chấm, chưa công bố điểm;
+  :Phát sự kiện AttemptAwaitingReview\n→ thông báo giảng viên;
+  |Giảng viên|
+  :UC16 Chấm bài tự luận;
+  |Hệ thống|
+  :Tính điểm (BR11), Lượt làm → Đã chấm;
+  :Thông báo sinh viên;
+else (không)
+  :Tính điểm (BR11), Lượt làm → Đã chấm;
+endif
+|Sinh viên|
+:Xem kết quả và nhận xét;
+stop
+@enduml

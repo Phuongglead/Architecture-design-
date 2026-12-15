@@ -1,0 +1,68 @@
+@startuml arch-01-phan-tang
+!include ../_style.iuml
+title Kiến trúc logic: mẫu phân tầng (Layers)
+
+package "<<layer>> Presentation\n(frontend/ – Next.js)" as PRES {
+  package "app/teacher" as UIT
+  package "app/student" as UIS
+  package "app (auth pages)" as UIA
+  package "components" as UIC
+  package "lib (api, types, tts)" as UIL
+}
+
+package "<<layer>> Application\n(backend/app/api, application)" as APP {
+  package "api.routers" as R <<boundary>>
+  package "api.deps" as DEPS
+  package "application\n(controllers)" as CTL <<control>>
+  package "application.dto" as DTO
+  package "application.events\n+ notifications" as EVT
+  package "application.job_processor" as JOB
+}
+
+package "<<layer>> Domain\n(backend/app/domain)" as DOM {
+  package "user" as DU <<entity>>
+  package "course" as DC <<entity>>
+  package "material" as DM <<entity>>
+  package "assessment" as DA <<entity>>
+  package "learning" as DL <<entity>>
+  package "notification, job, events" as DO <<entity>>
+}
+
+package "<<layer>> Infrastructure\n(backend/app/infrastructure)" as INF {
+  package "persistence" as IP
+  package "ai" as IAI
+  package "storage" as IS
+  package "parsing" as IPA
+  package "messaging" as IMQ
+  package "mail" as IML
+}
+
+package "core\n(config, database,\nsecurity, errors)" as CORE
+package "bootstrap\n(composition root)" as BOOT
+
+UIT ..> UIL
+UIS ..> UIL
+UIA ..> UIL
+UIL ..> R : HTTPS / JSON, SSE
+
+R ..> DEPS
+R ..> CTL
+R ..> DTO
+DEPS ..> BOOT
+CTL ..> DTO
+CTL ..> EVT
+CTL ..> DOM
+CTL ..> IP
+CTL ..> IAI
+CTL ..> IS
+CTL ..> IMQ
+CTL ..> IML
+JOB ..> DOM
+JOB ..> IAI
+JOB ..> IPA
+BOOT ..> INF
+BOOT ..> JOB
+IP ..> DOM
+DOM ..> CORE
+INF ..> CORE
+@enduml

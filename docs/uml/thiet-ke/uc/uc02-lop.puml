@@ -1,0 +1,53 @@
+@startuml uc02-lop
+!include ../../_style.iuml
+title UC02 Đăng nhập – biểu đồ lớp thiết kế
+
+class LoginPage <<boundary>> {
+  -email : string
+  -password : string
+  +onSubmit()
+}
+class AuthProvider <<boundary>> {
+  +login(email, password) : User
+}
+class "auth router" as AuthRouter <<boundary>> {
+  +login(body : LoginIn) : TokenOut
+}
+class AccountController <<control>> {
+  +login(email, password) : TokenOut
+  -_session_for(user) : TokenOut
+}
+class UserRepository {
+  +find_by_email(email) : User
+}
+class User <<entity>> {
+  +email : str
+  +password_hash : str
+  +role : str
+  +last_login_at : datetime
+  +record_login(now)
+}
+class "core.security" as Sec <<utility>> {
+  +verify_password(plain, hashed) : bool
+  +create_access_token(user_id, role) : str
+}
+class LoginIn <<DTO>> {
+  +email : EmailStr
+  +password : str
+}
+class TokenOut <<DTO>> {
+  +access_token : str
+  +user : UserOut
+}
+class UnauthorizedError <<exception>>
+
+LoginPage --> AuthProvider
+AuthProvider ..> AuthRouter : POST /auth/login
+AuthRouter --> AccountController
+AuthRouter ..> LoginIn
+AccountController --> UserRepository
+AccountController ..> Sec
+AccountController ..> TokenOut : <<create>>
+AccountController ..> UnauthorizedError : <<throw>>
+UserRepository ..> User
+@enduml

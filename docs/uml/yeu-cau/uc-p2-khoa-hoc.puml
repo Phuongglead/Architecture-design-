@@ -1,0 +1,31 @@
+@startuml uc-p2-khoa-hoc
+!include ../_style.iuml
+left to right direction
+title P2. Quản lý khóa học
+
+actor "Giảng viên" as Teacher
+
+rectangle "P2. Quản lý khóa học" {
+  usecase "UC06 Tạo khóa học" as UC06
+  usecase "UC07 Quản lý chương" as UC07
+  usecase "Thêm chương" as UC07a
+  usecase "Đổi tên chương" as UC07b
+  usecase "Sắp xếp chương" as UC07c
+  usecase "Xóa chương" as UC07d
+  usecase "UC08 Cấu hình giảng viên ảo" as UC08
+  usecase "UC09 Xuất bản khóa học" as UC09
+}
+
+Teacher --> UC06
+Teacher --> UC07
+Teacher --> UC08
+Teacher --> UC09
+UC07a -up-|> UC07
+UC07b -up-|> UC07
+UC07c -up-|> UC07
+UC07d -up-|> UC07
+note bottom of UC09
+  BR04: mọi chương phải ở
+  trạng thái Đã duyệt
+end note
+@enduml

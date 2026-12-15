@@ -1,0 +1,52 @@
+@startuml uc09-lop
+!include ../../_style.iuml
+title UC09 Xuất bản khóa học – biểu đồ lớp thiết kế
+
+class CourseDetailPage <<boundary>> {
+  +publish()
+}
+class "courses router" as R <<boundary>> {
+  +publish_course(course_id) : CourseDetailOut
+}
+class CourseController <<control>> {
+  +publish(teacher, course_id) : CourseDetailOut
+  -_save(course) : CourseDetailOut
+}
+class CourseRepository {
+  +get_owned(course_id, owner_id) : Course
+}
+class Course <<entity>> {
+  +status : str
+  +is_published : bool
+  +ordered_chapters : list[Chapter]
+  +publish()
+  +on_content_changed()
+}
+class Chapter <<entity>> {
+  +script_status : str
+  +is_ready : bool
+  +label : str
+}
+class CourseNotReady <<exception>> {
+  +problems : list[str]
+}
+class InvalidStateTransition <<exception>>
+class EventBus {
+  +publish_from(db, *sources)
+}
+class "presenters" as Pre <<utility>> {
+  +course_detail(analytics, course) : CourseDetailOut
+}
+
+CourseDetailPage ..> R : POST /courses/{id}/publish
+R --> CourseController
+CourseController --> CourseRepository
+CourseController --> EventBus
+CourseController ..> Pre
+CourseRepository ..> Course
+Course "1" *-- "1..*" Chapter
+Course ..> CourseNotReady : <<throw>>
+Course ..> InvalidStateTransition : <<throw>>
+CourseNotReady --|> ConflictError
+InvalidStateTransition --|> ConflictError
+@enduml

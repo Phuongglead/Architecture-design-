@@ -1,0 +1,48 @@
+@startuml uc17-lop
+!include ../../_style.iuml
+title UC17 Tham gia khóa học – biểu đồ lớp thiết kế
+
+class MyCoursesPage <<boundary>> {
+  -code : string
+  +join()
+}
+class "enroll router" as R <<boundary>> {
+  +join_course(body : EnrollIn) : EnrolledCourseOut
+}
+class LearningController <<control>> {
+  +join_course(student, join_code) : EnrolledCourseOut
+  -_enrolled_out(enrollment) : EnrolledCourseOut
+}
+class CourseRepository {
+  +find_by_join_code(code) : Course
+}
+class Course <<entity>> {
+  +join_code : str
+  +is_published : bool
+  +is_enrolled(student_id) : bool
+}
+class Enrollment <<entity>> {
+  +student_id : int
+  +enrolled_at : datetime
+  +last_accessed_at : datetime
+  +last_chapter_id : int
+  +touch(chapter_id)
+}
+class User <<entity>>
+class AnalyticsRepository {
+  +completion(student_id, course_id) : float
+  +time_spent_seconds(student_id, course_id) : int
+}
+class EnrollIn <<DTO>> {
+  +join_code : str
+}
+
+MyCoursesPage ..> R : POST /enroll
+R --> LearningController
+R ..> EnrollIn
+LearningController --> CourseRepository
+LearningController --> AnalyticsRepository
+CourseRepository ..> Course
+Course "1" *-- "0..*" Enrollment
+Enrollment "0..*" --> "1" User : sinh viên
+@enduml

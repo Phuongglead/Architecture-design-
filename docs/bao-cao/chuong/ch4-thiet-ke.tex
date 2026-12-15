@@ -1,0 +1,325 @@
+\chapter{Thiết kế}
+
+Thiết kế đi theo trình tự của RUP: xác định kiến trúc ứng viên và các cơ chế phân tích (mục 4.1), chọn các mẫu và kỹ thuật thiết kế (mục 4.2), rồi hiện thực hóa từng ca sử dụng cốt lõi từ lớp phân tích đến phần tử thiết kế (mục 4.3), thiết kế máy trạng thái và cơ sở dữ liệu (mục 4.4, 4.5). Mọi tên lớp, thao tác trong chương đều trùng với mã nguồn ở Chương 5.
+
+% ====================================================================
+\section{Kiến trúc}
+
+\subsection{Kiến trúc logic}
+
+\subsubsection*{Mẫu kiến trúc phân tầng}
+
+Hệ thống áp dụng \emph{mẫu kiến trúc phân tầng} (Layers). Mỗi tầng chỉ phụ thuộc vào tầng thấp hơn, nhằm phân tách mối quan tâm và cô lập thay đổi (Hình~\ref{fig:arch-01-phan-tang}).
+
+\hinh{arch-01-phan-tang}{Kiến trúc logic theo mẫu phân tầng}
+
+\begin{table}[H]\centering\small
+\caption{Các tầng và trách nhiệm}\label{tab:tang}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|p{2.5cm}|p{4.4cm}|X|}
+\hline
+\textbf{Tầng} & \textbf{Gói (thư mục)} & \textbf{Trách nhiệm} \\ \hline
+Presentation & \code{frontend/app}, \code{components}, \code{lib} & Lớp biên (boundary) giao diện: các trang, thành phần giao diện, bộ gọi API. \\ \hline
+Application & \code{api.routers}, \code{api.deps} & Lớp biên của dịch vụ web: nhận yêu cầu HTTP, kiểm tra xác thực/vai trò, chuyển cho lớp điều khiển, trả DTO. \\ \cline{2-3}
+ & \code{application} & Lớp điều khiển (control): mỗi gói ca sử dụng có một controller điều phối luồng sự kiện; DTO; bus sự kiện; xử lý tác vụ nền. \\ \hline
+Domain & \code{domain} & Lớp thực thể (entity) với thuộc tính, quy tắc nghiệp vụ (BRxx), máy trạng thái và sự kiện miền. Không phụ thuộc FastAPI hay HTTP. \\ \hline
+Infrastructure & \code{infrastructure.*} & Các cơ chế kỹ thuật: lưu trữ (repository), AI, lưu tệp, đọc tài liệu, hàng đợi, email. \\ \hline
+(dùng chung) & \code{core}, \code{bootstrap} & Cấu hình, kết nối CSDL, bảo mật, phân cấp lỗi; composition root chọn cài đặt cụ thể cho từng giao diện. \\ \hline
+\end{tabularx}
+\end{table}
+
+Quy tắc phụ thuộc: \code{domain} chỉ phụ thuộc \code{core}; \code{application} phụ thuộc \code{domain} và các \emph{giao diện} của \code{infrastructure}; chỉ \code{bootstrap} biết các lớp cài đặt cụ thể. Không có phụ thuộc vòng giữa các gói.
+
+\subsubsection*{Cơ chế phân tích, thiết kế và cài đặt}
+
+Các yêu cầu phi chức năng được đáp ứng bằng các \emph{cơ chế kiến trúc} (Bảng~\ref{tab:co-che}), đi từ cơ chế phân tích (mức khái niệm) đến cơ chế thiết kế và công nghệ cài đặt.
+
+\begin{table}[H]\centering\small
+\caption{Cơ chế phân tích → thiết kế → cài đặt}\label{tab:co-che}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|p{3cm}|X|X|}
+\hline
+\textbf{Cơ chế phân tích} & \textbf{Cơ chế thiết kế} & \textbf{Cơ chế cài đặt} \\ \hline
+Lưu trữ bền vững & Repository + Unit of Work, ánh xạ đối tượng -- quan hệ & SQLAlchemy 2.0 ORM, Alembic, SQLite/PostgreSQL \\ \hline
+Bảo mật & Token phiên + phân quyền theo vai trò và quyền sở hữu & JWT (HS256, 8 giờ), bcrypt, \code{require_teacher}, \code{require_student}, \code{get_owned()} \\ \hline
+Xử lý bất đồng bộ & Hàng đợi tác vụ + bộ xử lý lũy đẳng, bảng tác vụ bền vững & \code{IJobQueue} (luồng nội tiến trình hoặc Redis), \code{JobProcessor} \\ \hline
+Giao tiếp hệ thống ngoài & Adapter sau giao diện, chọn bằng Factory & \code{ILLMService} (Claude, Groq, Offline), \code{IMailService} (Console, SMTP) \\ \hline
+Lưu trữ tệp & Adapter kho đối tượng theo khóa & \code{IFileStorage} (thư mục cục bộ, S3) \\ \hline
+Thông báo & Observer qua bus sự kiện & \code{EventBus}, \code{NotificationSubscriber} \\ \hline
+Truyền dữ liệu thời gian thực & Luồng một chiều từ máy chủ & Server-Sent Events \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Hệ thống con và giao diện}
+
+Theo bước \emph{xác định phần tử thiết kế}, các lớp phân tích có trách nhiệm kỹ thuật, có thể thay thế được gom thành \emph{hệ thống con} và chỉ được truy cập qua giao diện (Hình~\ref{fig:arch-02-he-thong-con}, Bảng~\ref{tab:he-thong-con}). Nhờ vậy NFR-MNT-01 được đáp ứng: đổi nhà cung cấp AI hay chuyển kho tệp sang S3 chỉ cần đổi cấu hình.
+
+\hinh{arch-02-he-thong-con}{Hệ thống con và giao diện}
+
+\begin{table}[H]\centering\small
+\caption{Giao diện hệ thống con và các cài đặt}\label{tab:he-thong-con}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|p{3.2cm}|X|X|}
+\hline
+\textbf{Giao diện} & \textbf{Thao tác} & \textbf{Cài đặt (chọn theo cấu hình)} \\ \hline
+\code{ILLMService} & \code{complete()}, \code{stream()}, \code{health()} & \code{ClaudeService}, \code{GroqService}, \code{OfflineService} (\code{ai_provider}) \\ \hline
+\code{IRetriever} & \code{retrieve(db, chapter_id, question, k)} & \code{KeywordRetriever} (TF-IDF) \\ \hline
+\code{ITextToSpeech} & \code{synthesize(text, voice)} & \code{GroqTTSService}; mặc định đọc bằng trình duyệt \\ \hline
+\code{IFileStorage} & \code{write()}, \code{read()}, \code{delete()}, \code{exists()} & \code{LocalFileStorage}, \code{S3FileStorage} (\code{storage_backend}) \\ \hline
+\code{IDocumentParser} & \code{extract_text(data)} & \code{PdfParser}, \code{WordParser}, \code{PowerPointParser} \\ \hline
+\code{IJobQueue} & \code{enqueue(job_id)} & \code{InProcessJobQueue}, \code{SynchronousJobQueue}, \code{RedisJobQueue} (\code{broker_url}) \\ \hline
+\code{IMailService} & \code{send(mail)} & \code{ConsoleMailService}, \code{SmtpMailService} (\code{mail_backend}) \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Thảo luận phương án thay thế}
+
+Bản thiết kế đầu tiên của nhóm (SDD phiên bản 1) đề xuất kiến trúc 4 tầng theo vi dịch vụ: hàng đợi Celery/Redis, CSDL vector (Qdrant), kho đối tượng MinIO, WebSocket và dịch vụ tạo video người ảo. Phương án đó phù hợp quy mô lớn nhưng đòi hỏi nhiều hạ tầng, khó triển khai và kiểm thử trong phạm vi bài tập lớn. Nhóm chọn \emph{monolith phân tầng} với các hệ thống con có giao diện:
+\begin{itemize}
+  \item cùng một hành vi nghiệp vụ, nhưng chạy được trên một máy, không cần dịch vụ phụ trợ;
+  \item mỗi thành phần hạ tầng của phương án vi dịch vụ tương ứng với một cài đặt khác của cùng giao diện (\code{RedisJobQueue}, \code{S3FileStorage}, thêm một \code{IRetriever} dùng CSDL vector, \ldots), nên có thể chuyển dần khi mở rộng (Chương 7).
+\end{itemize}
+
+\subsection{Kiến trúc triển khai}
+
+Hình~\ref{fig:arch-03-trien-khai} mô tả các nút triển khai. Cấu hình tối thiểu chỉ gồm trình duyệt, máy chủ web Next.js và máy chủ ứng dụng FastAPI dùng SQLite cùng thư mục \code{uploads/}. Ở cấu hình mở rộng, các tác vụ nền chạy trong tiến trình \emph{worker} riêng nhận việc qua Redis; CSDL chuyển sang PostgreSQL và tệp chuyển sang kho S3.
+
+\hinh[0.85]{arch-03-trien-khai}{Kiến trúc triển khai}
+
+\begin{itemize}
+  \item \textbf{Trình duyệt}: chạy ứng dụng Next.js; đọc kịch bản bằng Web Speech API; gọi REST API qua HTTPS và nhận câu trả lời hỏi đáp qua Server-Sent Events.
+  \item \textbf{Máy chủ ứng dụng}: Uvicorn chạy \code{app.main:app}. Khi khởi động, \code{JobProcessor.recover_pending()} đưa lại vào hàng đợi các tác vụ dở dang (NFR-REL-01).
+  \item \textbf{Dịch vụ AI}: được gọi từ máy chủ. Khóa API không bao giờ gửi xuống trình duyệt (NFR-SEC-03).
+\end{itemize}
+
+% ====================================================================
+\section{Các kỹ thuật thiết kế}
+
+\subsection{Mẫu thiết kế cho các lớp giao diện}
+
+Giao diện tổ chức theo cây thành phần của Next.js App Router (Hình~\ref{fig:dp-06-giao-dien}):
+\begin{itemize}
+  \item \textbf{Provider (Context)}: \code{AuthProvider} giữ người dùng hiện tại, cung cấp \code{login()}, \code{logout()} và bộ hẹn giờ tự đăng xuất (BR14); \code{ToastProvider} hiển thị thông báo ngắn. Các trang dùng qua hook \code{useAuth()}, \code{useToast()}.
+  \item \textbf{Route guard}: \code{Guard} kiểm tra đăng nhập và vai trò trước khi hiển thị cả nhánh \code{/teacher} hoặc \code{/student}, cài đặt yêu cầu FR-09..11 ở phía giao diện.
+  \item \textbf{Layout}: \code{AppShell} dựng khung chung (thanh điều hướng, chuông thông báo); mỗi trang chỉ lo phần nội dung.
+  \item \textbf{Proxy dịch vụ}: mô-đun \code{api} là điểm duy nhất gọi máy chủ; tự gắn token, chuẩn hóa lỗi thành \code{ApiError}, hỗ trợ tải tệp và luồng SSE (\code{streamChat}).
+\end{itemize}
+
+\hinh[0.8]{dp-06-giao-dien}{Mẫu thiết kế cho các lớp giao diện}
+
+\subsection{Mẫu thiết kế cho dịch vụ web}
+
+Máy chủ cung cấp REST API có phiên bản (\code{/api/v1}), tài liệu OpenAPI tự sinh tại \code{/docs}. Các quy ước:
+\begin{itemize}
+  \item \textbf{Router mỏng -- controller dày}: mỗi hàm router chỉ khai báo đường dẫn, kiểm tra vai trò bằng \emph{Dependency Injection} (\code{Depends(require_teacher)}), lấy controller từ \code{api.deps} rồi gọi đúng một thao tác của controller.
+  \item \textbf{DTO}: dữ liệu vào/ra là các lớp Pydantic trong \code{application.dto}, tách biệt với thực thể miền, nên thực thể không lộ ra ngoài (ví dụ \code{QuizOut} không chứa đáp án đúng, \code{QuizFullOut} chỉ dành cho giảng viên).
+  \item \textbf{Chuẩn hóa lỗi}: mọi tầng ném lỗi thuộc cây \code{AppError} (\code{NotFoundError}, \code{ConflictError}, \code{InvalidStateTransition}, \ldots); \code{app.main} chuyển thành mã HTTP và thân \texttt{\{"error": \{code, message, problems\}\}}.
+  \item \textbf{Luồng dữ liệu}: hỏi đáp AI trả về \code{text/event-stream} với các sự kiện \code{sources}, \code{delta}, \code{done}, \code{error}.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Một số điểm cuối REST tiêu biểu}\label{tab:api}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{|p{1.2cm}|X|p{1.4cm}|p{3.6cm}|}
+\hline
+\textbf{Mã} & \textbf{Phương thức và đường dẫn} & \textbf{Vai trò} & \textbf{Thao tác controller} \\ \hline
+UC02 & \code{POST /auth/login} & Khách & \code{AccountController.login} \\ \hline
+UC04 & \code{POST /auth/forgot-password}, \code{POST /auth/reset-password} & Khách & \code{request_password_reset}, \code{reset_password} \\ \hline
+UC07 & \code{POST /courses/{id}/chapters/{cid}/move} & GV & \code{CourseController.move_chapter} \\ \hline
+UC09 & \code{POST /courses/{id}/publish} & GV & \code{CourseController.publish} \\ \hline
+UC10 & \code{POST /chapters/{id}/materials} & GV & \code{AuthoringController.upload_material} \\ \hline
+UC11 & \code{POST /chapters/{id}/generate}, \code{GET /chapters/{id}/job} & GV & \code{generate_lecture}, \code{latest_job} \\ \hline
+UC15 & \code{POST /quizzes/{id}/files}, \code{POST /quizzes/{id}/submit} & SV & \code{AssessmentController.submit} \\ \hline
+UC16 & \code{GET /grading/pending}, \code{POST /attempts/{id}/grade} & GV & \code{pending_attempts}, \code{grade} \\ \hline
+UC17 & \code{POST /enroll} & SV & \code{LearningController.join_course} \\ \hline
+UC19 & \code{POST /chat/ask} (SSE) & SV & \code{LearningController.ask} \\ \hline
+UC22 & \code{GET /analytics/courses/{id}/export.csv} & GV & \code{ReportingController.export_csv} \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Mẫu thiết kế cho các lớp trường cửu}
+
+Các lớp thực thể cần lưu trữ được ánh xạ sang bảng bằng SQLAlchemy ORM (khai báo \code{Mapped[...]} ngay trên lớp). Truy cập dữ liệu đi qua \emph{Repository} (Hình~\ref{fig:dp-05-repository}):
+\begin{itemize}
+  \item \code{Repository<T>} cung cấp \code{get}, \code{get_or_raise}, \code{add}, \code{delete}; mỗi aggregate có lớp con với các truy vấn đặc thù, ví dụ \code{CourseRepository.get_owned()} cài đặt BR19 (giảng viên chỉ thấy khóa học của mình).
+  \item \code{Session} của SQLAlchemy đóng vai trò \emph{Unit of Work}: mỗi yêu cầu HTTP có một phiên. Controller quyết định thời điểm \code{commit()} khi ca sử dụng hoàn tất, nên một ca sử dụng là một giao dịch.
+  \item \code{AnalyticsRepository} là \emph{read model}: các truy vấn thống kê gộp nhiều aggregate, chỉ đọc, tính bằng SQL để không phải nạp cả đồ thị đối tượng.
+\end{itemize}
+
+\hinh[0.85]{dp-05-repository}{Cơ chế lưu trữ theo mẫu Repository}
+
+\subsection{Kế thừa, đa hình và Factory Method: phân cấp câu hỏi}
+
+Ba loại câu hỏi có cùng dữ liệu nhưng khác cách chấm. Thay vì rẽ nhánh \code{if type == "mc"} trong controller, \code{Question} là lớp trừu tượng với thao tác \code{grade(response)}; ba lớp con tự định nghĩa cách chấm và cách kiểm tra hợp lệ (Hình~\ref{fig:dp-01-cau-hoi}):
+\begin{itemize}
+  \item \code{MultipleChoiceQuestion}: so khớp phương án, trả 1 hoặc 0 điểm.
+  \item \code{EssayQuestion}, \code{FileUploadQuestion}: trả \code{GradeResult(None)} (chờ giảng viên chấm); câu trả lời rỗng nhận 0 điểm ngay.
+\end{itemize}
+Phương thức tĩnh \code{Question.create(type, ...)} là \emph{Factory Method} chọn lớp con theo mã loại. \code{QuizAttempt.record_answer()} chỉ gọi \code{question.grade()}, nên thêm loại câu hỏi mới chỉ cần thêm một lớp con.
+
+\hinh[0.85]{dp-01-cau-hoi}{Phân cấp câu hỏi: kế thừa, đa hình, Factory Method}
+
+\subsection{Strategy và Factory cho hệ thống con}
+
+Mỗi giao diện hệ thống con là một \emph{Strategy}: controller giữ tham chiếu kiểu giao diện và không biết cài đặt cụ thể. Hàm factory (\code{create_llm_service}, \code{create_file_storage}, \code{create_mail_service}) chọn cài đặt theo cấu hình. Lớp \code{Container} trong \code{app.bootstrap} là \emph{composition root}, nơi duy nhất tạo và nối các đối tượng (Hình~\ref{fig:dp-02-strategy-factory}). Khi kiểm thử, \code{bootstrap.configure()} dựng lại container với CSDL trong bộ nhớ, AI ngoại tuyến và hàng đợi đồng bộ.
+
+\hinh[0.85]{dp-02-strategy-factory}{Strategy + Factory: dịch vụ AI và composition root}
+
+\subsection{Observer: sự kiện miền và thông báo}
+
+Khi trạng thái nghiệp vụ thay đổi, thực thể \emph{ghi nhận} một sự kiện miền (\code{CourseRevertedToDraft}, \code{AttemptAwaitingReview}, \code{AttemptGraded}, \code{LectureGenerated}) thay vì tự tạo thông báo. Sau khi thực hiện ca sử dụng, controller gọi \code{EventBus.publish_from(entity)}. \code{NotificationSubscriber} đã đăng ký với bus tạo bản ghi \code{Notification} trong cùng giao dịch (Hình~\ref{fig:dp-03-observer}). Thực thể không phụ thuộc vào cơ chế thông báo; muốn gửi thêm email chỉ cần đăng ký thêm một bộ xử lý.
+
+\hinh[0.85]{dp-03-observer}{Mẫu Observer cho sự kiện miền}
+
+\subsection{Command: xử lý tác vụ nền}
+
+Mỗi loại tác vụ nền là một \emph{Command} (\code{JobHandler} với \code{handle()} và \code{on_failure()}). \code{JobProcessor} chọn handler theo \code{job.type} và quản lý vòng đời: bắt đầu, thử lại tối đa 3 lần (BR17), thất bại thì gọi \code{on_failure()} để hoàn tác trạng thái thực thể. Hàng đợi chỉ chuyển mã tác vụ; bảng \code{jobs} là nguồn sự thật nên tác vụ không mất khi khởi động lại (Hình~\ref{fig:dp-04-command-jobs}).
+
+\hinh[0.85]{dp-04-command-jobs}{Mẫu Command cho tác vụ nền}
+
+\subsection{State: máy trạng thái trong lớp thực thể}
+
+Các thực thể có vòng đời (\code{Course}, \code{Chapter}, \code{QuizAttempt}, \code{Job}) tự kiểm soát việc chuyển trạng thái qua các thao tác có tên nghiệp vụ (\code{publish()}, \code{approve()}, \code{complete_review()}, \ldots). Chuyển trạng thái không hợp lệ ném \code{InvalidStateTransition} (HTTP 409). Như vậy không nơi nào khác gán trực tiếp thuộc tính \code{status}. Các máy trạng thái được trình bày ở mục~\ref{sec:may-trang-thai}.
+
+% ====================================================================
+\section{Thiết kế ca sử dụng}
+
+\subsection{Từ lớp phân tích đến phần tử thiết kế}
+
+Với mỗi ca sử dụng, bước \emph{phân tích} tìm ba loại lớp: lớp biên (B) cho tương tác với tác nhân, lớp điều khiển (C) cho luồng sự kiện, lớp thực thể (E) cho thông tin lâu dài. Bước \emph{thiết kế} ánh xạ chúng sang phần tử thiết kế: lớp biên thành trang giao diện và router; các lớp điều khiển của cùng một gói được gộp thành một controller; lớp thực thể giữ nguyên và được bổ sung thao tác; trách nhiệm kỹ thuật chuyển cho hệ thống con (Bảng~\ref{tab:anh-xa}).
+
+\begin{table}[H]\centering\small
+\caption{Ánh xạ lớp phân tích → phần tử thiết kế (trích)}\label{tab:anh-xa}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{|X|p{1cm}|X|}
+\hline
+\textbf{Lớp phân tích} & \textbf{Loại} & \textbf{Phần tử thiết kế} \\ \hline
+FormĐăngNhập, FormKhóaHọc, FormLàmBài, FormChấmBài & B & Trang Next.js: \code{LoginPage}, \code{CourseDetailPage}, \code{StudentQuizPage}, \code{GradingPage} \\ \hline
+Giao tiếp REST & B & Các router FastAPI trong \code{api.routers} \\ \hline
+ĐKĐăngNhập, ĐKĐặtLạiMậtKhẩu & C & \code{AccountController} \\ \hline
+ĐKXuấtBản, ĐKQuảnLýChương & C & \code{CourseController} \\ \hline
+ĐKTảiTàiLiệu, ĐKSinhBàiGiảng, ĐKDuyệt & C & \code{AuthoringController}, \code{JobProcessor} + handler \\ \hline
+ĐKLàmBài, ĐKChấmBài & C & \code{AssessmentController} \\ \hline
+ĐKThamGia, ĐKHọc, ĐKHỏiĐáp & C & \code{LearningController} \\ \hline
+KhóaHọc, Chương, Slide, BàiKiểmTra, CâuHỏi, LượtLàmBài, \ldots & E & Lớp trong \code{domain} (giữ tên tiếng Anh trong mã) \\ \hline
+Giao tiếp Dịch vụ AI / Email & B (hệ thống) & Hệ thống con \code{ILLMService} / \code{IMailService} \\ \hline
+\end{tabularx}
+\end{table}
+
+Các mục tiếp theo trình bày tám ca sử dụng cốt lõi. Mỗi ca gồm: các lớp phân tích, \emph{cấu trúc} (biểu đồ lớp thiết kế) và \emph{hành vi} (biểu đồ trình tự).
+
+% ---------------------------------------------------------------- UC02
+\subsection{UC02 Đăng nhập}
+
+\textbf{Lớp phân tích.} B: \emph{FormĐăngNhập}, \emph{GiaoTiếpXácThực}; C: \emph{ĐKĐăngNhập}; E: \emph{NgườiDùng}.
+
+\hinh[0.85]{uc02-lop}{UC02 -- Biểu đồ lớp thiết kế}
+\hinh{uc02-trinh-tu}{UC02 -- Biểu đồ trình tự}
+
+Điểm thiết kế: thông báo lỗi giống nhau dù sai email hay sai mật khẩu (NFR-SEC-04); \code{User.record_login()} ghi thời điểm đăng nhập; token JWT chứa mã người dùng và vai trò, hết hạn sau 8 giờ (BR14).
+
+% ---------------------------------------------------------------- UC09
+\subsection{UC09 Xuất bản khóa học}
+
+\textbf{Lớp phân tích.} B: \emph{TrangKhóaHọc}; C: \emph{ĐKXuấtBản}; E: \emph{KhóaHọc}, \emph{Chương}.
+
+\hinh[0.85]{uc09-lop}{UC09 -- Biểu đồ lớp thiết kế}
+\hinh{uc09-trinh-tu}{UC09 -- Biểu đồ trình tự}
+
+Quy tắc BR04 nằm trong thao tác \code{Course.publish()}: thực thể duyệt các chương, gom mọi chương chưa đạt vào \code{CourseNotReady.problems} để giao diện liệt kê. Controller chỉ tải khóa học (đúng chủ sở hữu, BR19), gọi \code{publish()} và lưu.
+
+% ---------------------------------------------------------------- UC10
+\subsection{UC10 Tải lên tài liệu}
+
+\textbf{Lớp phân tích.} B: \emph{KhungTàiLiệu}; C: \emph{ĐKTảiTàiLiệu}, \emph{ĐKLậpChỉMục}; E: \emph{Chương}, \emph{TàiLiệu}, \emph{ĐoạnTàiLiệu}, \emph{TácVụ}.
+
+\hinh{uc10-lop}{UC10 -- Biểu đồ lớp thiết kế}
+\hinh{uc10-trinh-tu}{UC10 -- Biểu đồ trình tự}
+
+Tải lên và lập chỉ mục được tách làm hai: yêu cầu HTTP chỉ kiểm tra (BR07), lưu tệp, tạo tác vụ rồi trả về ngay (NFR-PER-03). Phần ``include'' \emph{Trích xuất và lập chỉ mục} chạy trong \code{IngestionHandler}: \code{DocumentParserFactory} chọn bộ đọc theo định dạng, \code{TextChunker} chia đoạn, \code{Material.index()} thay toàn bộ đoạn cũ nên chạy lại vẫn cho cùng kết quả (lũy đẳng).
+
+% ---------------------------------------------------------------- UC11
+\subsection{UC11 Sinh bài giảng bằng AI}
+
+\textbf{Lớp phân tích.} B: \emph{TrangBiênSoạn}, \emph{GiaoTiếpDịchVụAI}; C: \emph{ĐKSinhBàiGiảng}; E: \emph{Chương}, \emph{Slide}, \emph{TácVụ}, \emph{ThôngBáo}.
+
+\hinh{uc11-lop}{UC11 -- Biểu đồ lớp thiết kế}
+\hinh{uc11-trinh-tu}{UC11 -- Biểu đồ trình tự}
+
+Chương chuyển trạng thái qua các thao tác \code{start_generation()} → \code{complete_generation()} hoặc \code{fail_generation()}. Khi tác vụ xong, \code{ScriptGenerationHandler} phát \code{LectureGenerated} lên bus, và thông báo ``Bài giảng đã sẵn sàng'' được tạo trong cùng giao dịch. Giao diện hỏi định kỳ trạng thái tác vụ để vẽ thanh tiến độ (NFR-USA-03).
+
+% ---------------------------------------------------------------- UC15
+\subsection{UC15 Làm bài kiểm tra}
+
+\textbf{Lớp phân tích.} B: \emph{FormLàmBài}; C: \emph{ĐKLàmBài}; E: \emph{BàiKiểmTra}, \emph{CâuHỏi}, \emph{LượtLàmBài}, \emph{CâuTrảLời}, \emph{GhiDanh}.
+
+\hinh[0.9]{uc15-lop}{UC15 -- Biểu đồ lớp thiết kế}
+\hinh{uc15-trinh-tu}{UC15 -- Biểu đồ trình tự}
+
+Phần chấm điểm là nơi đa hình thể hiện rõ nhất: vòng lặp trong \code{Quiz.submit()} gọi \code{record_answer()} → \code{question.grade()} mà không cần biết loại câu hỏi. Câu trả lời dạng tệp phải là khóa do chính sinh viên đó tải lên (tiền tố \code{answers/s<id>/}), ngăn nộp tệp của người khác.
+
+% ---------------------------------------------------------------- UC16
+\subsection{UC16 Chấm bài tự luận}
+
+\textbf{Lớp phân tích.} B: \emph{TrangChấmBài}; C: \emph{ĐKChấmBài}; E: \emph{LượtLàmBài}, \emph{CâuTrảLời}, \emph{ThôngBáo}.
+
+\hinh[0.9]{uc16-lop}{UC16 -- Biểu đồ lớp thiết kế}
+\hinh{uc16-trinh-tu}{UC16 -- Biểu đồ trình tự}
+
+Ca sử dụng này được bổ sung so với SRS ban đầu để khép kín vòng đời lượt làm bài. Nếu thiếu nó, câu tự luận ở trạng thái ``chờ chấm'' mãi mãi. Mức điểm hợp lệ (BR10) và điều kiện ``đã chấm hết'' (BR11) nằm trong \code{QuizAttempt}.
+
+% ---------------------------------------------------------------- UC17
+\subsection{UC17 Tham gia khóa học}
+
+\textbf{Lớp phân tích.} B: \emph{FormThamGia}; C: \emph{ĐKThamGia}; E: \emph{KhóaHọc}, \emph{GhiDanh}.
+
+\hinh[0.8]{uc17-lop}{UC17 -- Biểu đồ lớp thiết kế}
+\hinh[0.9]{uc17-trinh-tu}{UC17 -- Biểu đồ trình tự}
+
+\code{Enrollment} là lớp liên kết sinh viên -- khóa học, được đảm bảo duy nhất ở cả mức nghiệp vụ (\code{Course.is_enrolled()}) và mức CSDL (ràng buộc \code{UNIQUE(student_id, course_id)}).
+
+% ---------------------------------------------------------------- UC19
+\subsection{UC19 Hỏi đáp với trợ giảng AI}
+
+\textbf{Lớp phân tích.} B: \emph{KhungHỏiĐáp}, \emph{GiaoTiếpDịchVụAI}; C: \emph{ĐKHỏiĐáp}; E: \emph{Chương}, \emph{ĐoạnTàiLiệu}, \emph{NhậtKýHỏiĐáp}.
+
+\hinh[0.85]{uc19-lop}{UC19 -- Biểu đồ lớp thiết kế}
+\hinh{uc19-trinh-tu}{UC19 -- Biểu đồ trình tự}
+
+Mọi kiểm tra (quyền truy cập BR18, giới hạn BR12) chạy \emph{trước} khi luồng bắt đầu, nên lỗi vẫn trả mã HTTP chuẩn. Nguồn trích dẫn được gửi trước câu trả lời. Nhật ký được ghi bằng phiên CSDL riêng khi luồng kết thúc, vì phiên của yêu cầu đã đóng lúc đó.
+
+% ====================================================================
+\section{Biểu đồ máy trạng thái}\label{sec:may-trang-thai}
+
+Bốn lớp có vòng đời quan trọng được thiết kế bằng máy trạng thái. Mỗi sự kiện chuyển trạng thái là một thao tác của lớp; điều kiện canh giữ tương ứng với quy tắc nghiệp vụ.
+
+\hinh[0.75]{st-01-khoa-hoc}{Máy trạng thái lớp Course}
+\hinh[0.9]{st-02-chuong}{Máy trạng thái lớp Chapter}
+\hinh[0.8]{st-03-luot-lam-bai}{Máy trạng thái lớp QuizAttempt}
+\hinh[0.75]{st-04-tac-vu}{Máy trạng thái lớp Job}
+
+Hai máy trạng thái \code{Course} và \code{Chapter} liên kết với nhau: khi một chương của khóa học đã xuất bản rời trạng thái \emph{Đã duyệt} (\code{mark_edited()} hoặc \code{start_generation()}), chương gọi \code{course.on_content_changed()} và khóa học trở về \emph{Nháp} (BR05). Trước khi tái cấu trúc, hệ thống không có ràng buộc này: khóa học đã xuất bản vẫn có thể chứa chương chưa duyệt.
+
+% ====================================================================
+\section{Thiết kế cơ sở dữ liệu}
+
+Lược đồ quan hệ (Hình~\ref{fig:db-01-erd}) được suy ra từ mô hình lớp thiết kế theo các quy tắc ở Bảng~\ref{tab:anh-xa-csdl}.
+
+\hinh{db-01-erd}{Mô hình dữ liệu quan hệ}
+
+\begin{table}[H]\centering\small
+\caption{Quy tắc ánh xạ lớp → bảng}\label{tab:anh-xa-csdl}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|p{3.4cm}|X|}
+\hline
+\textbf{Cấu trúc trong mô hình lớp} & \textbf{Ánh xạ trong CSDL} \\ \hline
+Lớp thực thể & Một bảng, khóa chính nhân tạo \code{id}. Thuộc tính đơn trị thành cột; danh sách nhỏ không truy vấn riêng (gạch đầu ý, phương án) lưu cột JSON. \\ \hline
+Kế thừa \code{Question} & \emph{Một bảng cho cả cây kế thừa} (single-table inheritance): bảng \code{quiz_questions} có cột phân biệt \code{type} (\code{mc}/\code{text}/\code{file}). Chọn cách này vì ba lớp con không có thuộc tính riêng. \\ \hline
+Hợp thành (Course–Chapter, Chapter–Slide, QuizAttempt–QuizAnswer, \ldots) & Khóa ngoại ở bảng con; xóa lan truyền ở mức ORM (\code{cascade="all, delete-orphan"}). \\ \hline
+Lớp liên kết \code{Enrollment}, \code{StudentProgress} & Bảng riêng có hai khóa ngoại và ràng buộc \code{UNIQUE} trên cặp khóa. \\ \hline
+Liên kết nhiều–một & Cột khóa ngoại ở phía ``nhiều''. \\ \hline
+Thuộc tính trạng thái & Cột chuỗi; tập giá trị hợp lệ do \code{StrEnum} trong \code{domain.enums} quy định, chuyển trạng thái do thực thể kiểm soát. \\ \hline
+\end{tabularx}
+\end{table}
+
+Lược đồ được quản lý phiên bản bằng Alembic. Bản di trú \code{ec1fa7a662fb} bổ sung các thay đổi của đợt thiết kế lại: bảng \code{quiz_answers}; cột \code{status}, \code{graded_at} và \code{score} cho phép rỗng trong \code{quiz_attempts}; cột mã đặt lại mật khẩu trong \code{users}. Dữ liệu cũ được chuyển đổi, và lệnh \code{alembic check} xác nhận lược đồ khớp hoàn toàn với mô hình lớp.

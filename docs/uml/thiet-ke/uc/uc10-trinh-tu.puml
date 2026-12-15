@@ -1,0 +1,59 @@
+@startuml uc10-trinh-tu
+!include ../../_style.iuml
+title UC10 Tải lên tài liệu – biểu đồ trình tự
+autonumber
+
+actor "Giảng viên" as T
+boundary ":ChapterAuthoringPage" as P
+boundary ":materials router" as R
+control ":AuthoringController" as C
+participant "DocumentParserFactory" as F
+participant ":IFileStorage" as ST
+entity "chapter:Chapter" as CH
+participant ":IJobQueue" as Q
+control ":JobProcessor" as JP
+control ":IngestionHandler" as H
+participant "parser:IDocumentParser" as DP
+participant ":TextChunker" as TC
+entity "m:Material" as M
+
+T -> P : chọn tệp
+P -> R : POST multipart (file)
+R -> C : upload_material(teacher, chapter_id, name, data)
+C -> C : chapters.get_owned()
+C -> F : file_type_for(name)
+alt định dạng không hỗ trợ
+  F --> C : raise BusinessRuleViolation("bad_type")
+  C --> R : 422
+  R --> P : lỗi
+  P --> T : "Chỉ hỗ trợ PDF, DOC, DOCX, PPT, PPTX"
+else hợp lệ
+  F --> C : "pdf" | "doc" | "ppt"
+  C -> C : kiểm tra dung lượng ≤ 25 MB (BR07)
+  C -> ST : write(new_key(...), data)
+  ST --> C : key
+  C -> CH : materials.append(Material(..., embed_status=PENDING))
+  C -> C : jobs.add(Job.queue(chapter.id, INGESTION)); commit
+  C -> Q : enqueue(job.id)
+  C --> R : MaterialOut (embed_status = pending)
+  R --> P : 201
+  P --> T : tài liệu xuất hiện trong danh sách
+end
+
+== Tác vụ nền (luồng riêng hoặc tiến trình worker) ==
+Q -> JP : dispatch(job_id)
+JP -> JP : job.start(); commit
+JP -> H : handle(job, db)
+loop mỗi tài liệu chưa lập chỉ mục
+  H -> M : start_indexing()
+  H -> ST : read(m.file_path)
+  H -> F : for_file_type(m.file_type)
+  F --> H : parser
+  H -> DP : extract_text(data)
+  DP --> H : text
+  H -> TC : split(text)
+  TC --> H : đoạn ~120 từ
+  H -> M : index(đoạn) → tạo DocumentChunk, embed_status = EMBEDDED
+end
+H -> H : job.complete(); commit
+@enduml

@@ -1,0 +1,58 @@
+@startuml arch-02-he-thong-con
+!include ../_style.iuml
+left to right direction
+title Hệ thống con và giao diện (thiết kế phần tử)
+
+package "Application" {
+  component "AuthoringController" as AC
+  component "LearningController" as LC
+  component "AssessmentController" as ASC
+  component "AccountController" as ACC
+  component "JobProcessor" as JP
+}
+
+package "Infrastructure" {
+  interface "ILLMService" as ILLM
+  interface "IRetriever" as IRET
+  interface "ITextToSpeech" as ITTS
+  interface "IFileStorage" as IFS
+  interface "IDocumentParser" as IDP
+  interface "IJobQueue" as IJQ
+  interface "IMailService" as IMS
+
+  component "AI\n(ClaudeService, GroqService,\nOfflineService)" as AI
+  component "Retrieval\n(KeywordRetriever)" as RET
+  component "TTS\n(GroqTTSService)" as TTS
+  component "Storage\n(LocalFileStorage, S3FileStorage)" as ST
+  component "Parsing\n(PdfParser, WordParser,\nPowerPointParser)" as PA
+  component "Messaging\n(InProcess-, Synchronous-,\nRedisJobQueue)" as MQ
+  component "Mail\n(ConsoleMailService,\nSmtpMailService)" as ML
+}
+
+AI -up- ILLM
+RET -up- IRET
+TTS -up- ITTS
+ST -up- IFS
+PA -up- IDP
+MQ -up- IJQ
+ML -up- IMS
+
+AC ..> IFS
+AC ..> IJQ
+LC ..> ILLM
+LC ..> IRET
+LC ..> ITTS
+ASC ..> IFS
+ACC ..> IMS
+JP ..> ILLM
+JP ..> IDP
+JP ..> IFS
+JP ..> ITTS
+TTS ..> IFS : cache
+
+cloud "Anthropic / Groq API" as EXT
+cloud "SMTP server" as SMTP
+AI ..> EXT : HTTPS
+TTS ..> EXT : HTTPS
+ML ..> SMTP : SMTP
+@enduml

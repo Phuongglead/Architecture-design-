@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+
+# local logs and coverage
+*.log
+.coverage
+coverage.json
+
+# rendered diagrams (sources: docs/uml/**/*.puml; report copies live in docs/bao-cao/hinh)
+docs/uml/out/
+
+# local editor / agent settings
+.claude/

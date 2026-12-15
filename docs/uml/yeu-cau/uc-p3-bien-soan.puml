@@ -1,0 +1,24 @@
+@startuml uc-p3-bien-soan
+!include ../_style.iuml
+left to right direction
+title P3. Biên soạn bài giảng
+
+actor "Giảng viên" as Teacher
+actor "Dịch vụ AI" as AI <<system>>
+
+rectangle "P3. Biên soạn bài giảng" {
+  usecase "UC10 Tải lên tài liệu" as UC10
+  usecase "Trích xuất và\nlập chỉ mục tài liệu" as IDX
+  usecase "UC11 Sinh bài giảng bằng AI" as UC11
+  usecase "UC12 Chỉnh sửa slide và kịch bản" as UC12
+  usecase "UC13 Duyệt bài giảng" as UC13
+}
+
+Teacher --> UC10
+Teacher --> UC11
+Teacher --> UC12
+Teacher --> UC13
+UC10 .> IDX : <<include>>
+UC11 --> AI
+UC13 .> UC12 : <<extend>>
+@enduml

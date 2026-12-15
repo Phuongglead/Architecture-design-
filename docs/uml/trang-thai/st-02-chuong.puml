@@ -1,0 +1,17 @@
+@startuml st-02-chuong
+!include ../_style.iuml
+title Máy trạng thái lớp Chapter (thuộc tính script_status)
+
+[*] --> PENDING : add_chapter()
+state "Chờ duyệt (PENDING)" as PENDING
+state "Đang xử lý (PROCESSING)" as PROC : AI đang sinh bài giảng\napprove() → InvalidStateTransition
+state "Đã duyệt (APPROVED)" as APP : is_ready = True
+
+PENDING --> PROC : start_generation() [UC11]
+APP --> PROC : start_generation()\n/ course.on_content_changed()
+PROC --> PROC : start_generation() / raise InvalidStateTransition("busy")
+PROC --> APP : complete_generation()\n[tác vụ hoàn tất]
+PROC --> PENDING : fail_generation()\n[hết lượt thử – BR17]
+PENDING --> APP : approve()\n[có slide và mọi slide có kịch bản] [UC13]
+APP --> PENDING : mark_edited()\n[sửa/thêm/xóa slide] (BR08)\n/ course.on_content_changed()
+@enduml

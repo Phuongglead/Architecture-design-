@@ -1,0 +1,59 @@
+@startuml dp-05-repository
+!include ../_style.iuml
+title Cơ chế lưu trữ: mẫu Repository (DAO) trên SQLAlchemy
+
+class "Repository<T>" as Repo {
+  #db : Session
+  +model : type[T]
+  +get(id) : T | None
+  +get_or_raise(id) : T
+  +add(entity : T) : T
+  +delete(entity : T)
+}
+class UserRepository {
+  +find_by_email(email) : User
+  +find_by_reset_token(hash) : User
+}
+class CourseRepository {
+  +list_by_owner(owner_id) : list[Course]
+  +get_owned(course_id, owner_id) : Course
+  +find_by_join_code(code) : Course
+  +join_code_exists(code) : bool
+}
+class ChapterRepository {
+  +get_owned(chapter_id, owner_id) : Chapter
+}
+class QuizRepository {
+  +first_for_chapter(chapter_id) : Quiz
+}
+class AttemptRepository {
+  +pending_for_teacher(teacher_id) : list[QuizAttempt]
+  +latest_for(student_id, quiz_id) : QuizAttempt
+}
+class "EnrollmentRepository\nProgressRepository\nChatLogRepository\nNotificationRepository\nJobRepository\nMaterialRepository" as Others
+
+class AnalyticsRepository <<read model>> {
+  +completion(student_id, course_id) : float
+  +average_score(course_id, student_id) : float
+  +engagement(student_id, course_id, completion) : Engagement
+  +student_rows(course_id) : list[dict]
+  +heatmap(chapter) : dict
+}
+
+Repo <|-- UserRepository
+Repo <|-- CourseRepository
+Repo <|-- ChapterRepository
+Repo <|-- QuizRepository
+Repo <|-- AttemptRepository
+Repo <|-- Others
+
+class "Session (SQLAlchemy)\n= Unit of Work" as Session
+Repo --> Session
+AnalyticsRepository --> Session
+
+class "*Controller" as Ctl <<control>> {
+  +db : Session
+}
+Ctl --> Repo
+Ctl ..> Session : commit()
+@enduml

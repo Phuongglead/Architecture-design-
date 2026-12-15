@@ -1,0 +1,75 @@
+@startuml bm-02-lop-linh-vuc
+!include ../_style.iuml
+title Biểu đồ lớp lĩnh vực (mô hình khái niệm)
+
+class "Giảng viên" as GV
+class "Sinh viên" as SV
+class "Khóa học" as KH {
+  tên
+  mã tham gia
+  trạng thái
+}
+class "Chương" as CH {
+  tiêu đề
+  thứ tự
+  trạng thái kịch bản
+}
+class "Slide" as SL {
+  tiêu đề
+  ý chính
+  kịch bản
+}
+class "Tài liệu" as TL {
+  tên tệp
+  định dạng
+}
+class "Đoạn tài liệu" as DT {
+  nội dung
+  nhãn nguồn
+}
+class "Bài kiểm tra" as BKT {
+  tiêu đề
+}
+class "Câu hỏi" as CHI {
+  nội dung
+  loại
+}
+class "Lượt làm bài" as LLB {
+  điểm
+  trạng thái
+}
+class "Câu trả lời" as CTL {
+  nội dung trả lời
+  điểm câu
+  nhận xét
+}
+class "Ghi danh" as GD {
+  ngày tham gia
+}
+class "Tiến độ học" as TD {
+  % hoàn thành
+  thời gian học
+}
+class "Câu hỏi AI" as HD {
+  câu hỏi
+  câu trả lời
+}
+
+GV "1" -- "0..*" KH : sở hữu >
+KH "1" *-- "1..*" CH
+CH "1" *-- "0..*" SL
+CH "1" *-- "0..*" TL
+TL "1" *-- "0..*" DT
+CH "1" *-- "0..1" BKT
+BKT "1" *-- "1..*" CHI
+SV "0..*" -- "0..*" KH
+(SV, KH) .. GD
+SV "0..*" -- "0..*" CH
+(SV, CH) .. TD
+SV "1" -- "0..*" LLB : làm >
+BKT "1" -- "0..*" LLB
+LLB "1" *-- "1..*" CTL
+CTL "0..*" -- "1" CHI
+SV "1" -- "0..*" HD : đặt >
+HD "0..*" -- "1" CH
+@enduml

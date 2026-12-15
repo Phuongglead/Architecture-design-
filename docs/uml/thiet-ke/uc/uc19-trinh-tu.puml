@@ -1,0 +1,45 @@
+@startuml uc19-trinh-tu
+!include ../../_style.iuml
+title UC19 Hỏi đáp với trợ giảng AI – biểu đồ trình tự
+autonumber
+
+actor "Sinh viên" as S
+boundary ":AskPanel" as P
+boundary ":chat router" as R
+control ":LearningController" as C
+participant ":ChatLogRepository" as CL
+participant ":IRetriever" as RT
+participant ":ILLMService" as L
+entity "log:AIChatLog" as LOG
+
+S -> P : bấm "Ask Lumen" (bài giảng tạm dừng), nhập câu hỏi
+P -> R : POST /chat/ask {chapter_id, session_id, slide_index, question}
+R -> C : ask(student, body)
+C -> C : _open_chapter()  (đã ghi danh, khóa học đã xuất bản – BR18)
+C -> CL : count_since(student.id, đầu ngày)
+alt ≥ 50 câu hôm nay (BR12)
+  C --> R : raise RateLimitedError
+  R --> P : 429 → "Bạn đã hết lượt hỏi hôm nay"
+else
+  C -> RT : retrieve(db, chapter_id, question, k=4)
+  RT --> C : [(nhãn nguồn, đoạn)] theo điểm TF-IDF
+  C -> C : prompts.qa_user(question, passages, slide_context)
+  C -> LOG ** : new AIChatLog(...)
+  C --> R : iterator SSE
+  R --> P : 200 text/event-stream
+  R -> P : event: sources [nhãn nguồn]
+  P --> S : hiển thị chip trích dẫn
+  C -> L : stream(QA_SYSTEM, messages)
+  loop mỗi đoạn văn bản
+    L --> C : delta
+    C --> P : event: delta
+    P --> S : câu trả lời hiện dần
+  end
+  alt Dịch vụ AI lỗi
+    C --> P : event: error "AI Q&A tạm thời không khả dụng"
+  else
+    C -> C : session mới: add(log); commit()  (FR-75)
+    C --> P : event: done
+  end
+end
+@enduml

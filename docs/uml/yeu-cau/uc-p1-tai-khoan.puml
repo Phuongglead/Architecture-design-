@@ -1,0 +1,29 @@
+@startuml uc-p1-tai-khoan
+!include ../_style.iuml
+left to right direction
+title P1. Quản lý tài khoản
+
+actor "Khách" as Guest
+actor "Người dùng" as User
+actor "Dịch vụ Email" as Mail <<system>>
+
+rectangle "P1. Quản lý tài khoản" {
+  usecase "UC01 Đăng ký tài khoản" as UC01
+  usecase "UC02 Đăng nhập" as UC02
+  usecase "UC03 Đăng xuất" as UC03
+  usecase "UC04 Đặt lại mật khẩu" as UC04
+  usecase "UC05 Cập nhật hồ sơ" as UC05
+}
+
+Guest --> UC01
+Guest --> UC02
+Guest --> UC04
+User --> UC03
+User --> UC05
+UC04 --> Mail
+UC04 .> UC02 : <<extend>>
+note right of UC03
+  Gồm cả tự đăng xuất sau
+  30 phút không thao tác (BR14)
+end note
+@enduml

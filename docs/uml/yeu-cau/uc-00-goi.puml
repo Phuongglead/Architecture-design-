@@ -1,0 +1,21 @@
+@startuml uc-00-goi
+!include ../_style.iuml
+title Phân rã chức năng hệ thống AI Lecturer
+
+package "Hệ thống AI Lecturer" {
+  package "P1. Quản lý tài khoản" as P1
+  package "P2. Quản lý khóa học" as P2
+  package "P3. Biên soạn bài giảng" as P3
+  package "P4. Kiểm tra – đánh giá" as P4
+  package "P5. Học tập" as P5
+  package "P6. Theo dõi – báo cáo" as P6
+}
+
+P2 ..> P1 : <<use>>
+P3 ..> P2 : <<use>>
+P4 ..> P2 : <<use>>
+P5 ..> P3 : <<use>>
+P5 ..> P4 : <<use>>
+P6 ..> P5 : <<use>>
+P6 ..> P4 : <<use>>
+@enduml

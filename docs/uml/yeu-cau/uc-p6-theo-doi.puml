@@ -1,0 +1,18 @@
+@startuml uc-p6-theo-doi
+!include ../_style.iuml
+left to right direction
+title P6. Theo dõi – báo cáo
+
+actor "Giảng viên" as Teacher
+actor "Người dùng" as User
+
+rectangle "P6. Theo dõi – báo cáo" {
+  usecase "UC21 Xem thống kê khóa học" as UC21
+  usecase "UC22 Xuất báo cáo CSV" as UC22
+  usecase "UC23 Xem thông báo" as UC23
+}
+
+Teacher --> UC21
+UC22 .> UC21 : <<extend>>
+User --> UC23
+@enduml

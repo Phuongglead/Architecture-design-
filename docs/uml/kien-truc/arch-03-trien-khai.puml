@@ -1,0 +1,42 @@
+@startuml arch-03-trien-khai
+!include ../_style.iuml
+title Kiến trúc triển khai
+
+node "Máy người dùng" as CLIENT {
+  node "Trình duyệt (Chrome/Edge/Firefox)" as BROWSER {
+    artifact "Ứng dụng Next.js (SPA)" as SPA
+    component "Web Speech API\n(đọc kịch bản)" as SPEECH
+  }
+}
+
+node "Máy chủ web" as WEB <<Node.js 18+>> {
+  artifact "frontend (next start, :3000)" as NEXT
+}
+
+node "Máy chủ ứng dụng" as APPSRV <<Python 3.12>> {
+  node "Uvicorn (:2623)" as UV {
+    artifact "app.main:app (FastAPI)" as API
+  }
+  node "Tiến trình worker (tùy chọn)" as WK {
+    artifact "app.infrastructure.messaging.worker" as WORKER
+  }
+  folder "uploads/\n(LocalFileStorage)" as FILES
+}
+
+database "CSDL\nSQLite (mặc định)\nhoặc PostgreSQL" as DB
+queue "Redis (tùy chọn)" as REDIS
+cloud "Dịch vụ AI\n(Anthropic Claude / Groq)" as LLM
+cloud "Máy chủ SMTP" as SMTP
+
+BROWSER --> WEB : HTTPS (tải trang)
+SPA --> API : HTTPS REST + SSE\n/api/v1
+API --> DB : SQLAlchemy
+API --> FILES
+API --> REDIS : RPUSH job id
+WORKER --> REDIS : BLPOP
+WORKER --> DB
+WORKER --> FILES
+API --> LLM : HTTPS
+WORKER --> LLM : HTTPS
+API --> SMTP : SMTP (UC04)
+@enduml

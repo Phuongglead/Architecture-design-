@@ -1,0 +1,1 @@
+"""AI Lecturer backend package."""

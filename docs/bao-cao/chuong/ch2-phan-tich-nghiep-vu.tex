@@ -1,0 +1,54 @@
+\chapter{Phân tích nghiệp vụ}
+
+Chương này mô tả tổ chức và quy trình dạy -- học mà hệ thống hỗ trợ, độc lập với giải pháp phần mềm. Kết quả là đầu vào để xác định tác nhân và ca sử dụng ở Chương 3.
+
+\section{Cơ cấu tổ chức}
+
+Hệ thống được triển khai trong phạm vi một trường đại học (ví dụ một khoa của Đại học Bách khoa Hà Nội).
+
+\begin{table}[H]\centering\small
+\caption{Các vai trò trong tổ chức}\label{tab:vai-tro}
+\begin{tabularx}{\linewidth}{|p{3cm}|p{2.5cm}|X|}
+\hline
+\textbf{Vai trò} & \textbf{Loại} & \textbf{Trách nhiệm} \\ \hline
+Giảng viên & Thừa tác viên & Phụ trách một hoặc nhiều học phần; chuẩn bị tài liệu, soạn bài giảng và bài kiểm tra; chấm bài; theo dõi kết quả học tập. \\ \hline
+Sinh viên & Đối tác & Đăng ký học phần, nghe giảng, đặt câu hỏi, làm bài kiểm tra. \\ \hline
+Trợ giảng & Thừa tác viên & Trả lời câu hỏi của sinh viên ngoài giờ dựa trên tài liệu môn học. Trong hệ thống mới, vai trò này do \emph{trợ giảng AI} đảm nhận. \\ \hline
+Phòng đào tạo & Đơn vị & Quản lý danh sách lớp, học phần. Nằm ngoài phạm vi hệ thống: sinh viên tự tham gia khóa học bằng mã do giảng viên cung cấp. \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Các quy trình nghiệp vụ}
+
+Quy trình cốt lõi là vòng lặp ``soạn -- học -- đánh giá -- điều chỉnh'' của một học phần (Hình~\ref{fig:bm-01-quy-trinh}):
+
+\begin{enumerate}
+  \item Giảng viên lập đề cương, chia học phần thành các chương và chuẩn bị tài liệu cho từng chương.
+  \item Giảng viên soạn bài giảng (slide và lời giảng) cùng bài kiểm tra cuối chương, rà soát rồi phát hành khóa học kèm mã tham gia.
+  \item Sinh viên đăng ký bằng mã, lần lượt nghe giảng từng chương. Khi chưa hiểu, sinh viên đặt câu hỏi cho trợ giảng.
+  \item Cuối mỗi chương, sinh viên làm bài kiểm tra. Phần trắc nghiệm có kết quả ngay, phần tự luận chờ giảng viên chấm.
+  \item Giảng viên chấm bài, theo dõi tiến độ và các slide sinh viên xem lại nhiều để điều chỉnh bài giảng.
+\end{enumerate}
+
+\hinh[0.75]{bm-01-quy-trinh}{Biểu đồ hoạt động quy trình nghiệp vụ dạy -- học}
+
+Những điểm cần cải tiến mà hệ thống giải quyết:
+\begin{itemize}
+  \item Bước 2 tốn nhiều công nhất: hệ thống sinh nháp slide và lời giảng từ tài liệu, giảng viên chỉ cần chỉnh sửa và duyệt.
+  \item Bước 3 phụ thuộc vào thời gian của trợ giảng: trợ giảng AI trả lời ngay, có trích dẫn tài liệu.
+  \item Bước 5 thiếu dữ liệu: hệ thống ghi nhận tiến độ, số lần xem lại, câu hỏi theo từng slide.
+\end{itemize}
+
+\section{Các lớp lĩnh vực}
+
+Các thực thể nghiệp vụ và quan hệ giữa chúng được mô hình hóa trong Hình~\ref{fig:bm-02-lop-linh-vuc}. Đây là mô hình khái niệm, chưa có thao tác. Nó là điểm xuất phát để tìm các lớp thực thể (\emph{entity}) ở bước phân tích ca sử dụng.
+
+\hinh[0.62]{bm-02-lop-linh-vuc}{Biểu đồ lớp lĩnh vực}
+
+Một số nhận xét quan trọng từ mô hình lĩnh vực:
+\begin{itemize}
+  \item \emph{Khóa học} là tập hợp có thứ tự các \emph{Chương}. Chương chứa \emph{Slide}, \emph{Tài liệu} và tối đa một \emph{Bài kiểm tra} (quan hệ hợp thành: xóa chương thì xóa các thành phần của nó).
+  \item \emph{Ghi danh} (sinh viên -- khóa học) và \emph{Tiến độ học} (sinh viên -- chương) là các \emph{lớp liên kết}: chúng mang thuộc tính riêng của mối quan hệ.
+  \item \emph{Câu hỏi} có nhiều loại với cách chấm khác nhau. Đây là dấu hiệu sẽ dùng \emph{kế thừa} ở bước thiết kế lớp.
+  \item \emph{Lượt làm bài} gồm các \emph{Câu trả lời}; mỗi câu trả lời gắn với một câu hỏi và mang điểm, nhận xét riêng.
+\end{itemize}

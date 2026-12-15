@@ -1,0 +1,54 @@
+@startuml uc15-trinh-tu
+!include ../../_style.iuml
+title UC15 Làm bài kiểm tra – biểu đồ trình tự
+autonumber
+
+actor "Sinh viên" as S
+boundary ":StudentQuizPage" as P
+boundary ":quiz router" as R
+control ":AssessmentController" as C
+participant ":QuizRepository" as QR
+entity "quiz:Quiz" as Q
+entity "attempt:QuizAttempt" as A
+entity "q:Question" as QN
+participant ":EventBus" as B
+
+opt câu hỏi nộp tệp
+  S -> P : chọn tệp
+  P -> R : POST /quizzes/{id}/files (question_id, file)
+  R -> C : upload_answer_file(...)
+  C --> P : {key, file_name}
+end
+S -> P : bấm "Nộp bài"
+P -> R : POST /quizzes/{id}/submit {answers}
+R -> C : submit(student, quiz_id, answers)
+C -> QR : get_or_raise(quiz_id)
+QR --> C : quiz
+C -> C : _require_enrolled(course, student)  (BR18)
+C -> Q : submit(student, responses)
+Q -> A ** : new QuizAttempt(PENDING_REVIEW)
+loop mỗi câu hỏi theo thứ tự
+  Q -> A : record_answer(q, response)
+  A -> QN : grade(response)
+  note right
+    Đa hình:
+    MultipleChoice → 1.0 / 0.0
+    Essay, FileUpload → None (chờ chấm)
+  end note
+  QN --> A : GradeResult
+  A -> A : answers.append(QuizAnswer)
+end
+Q -> A : finalize_if_complete()
+alt không còn câu chờ chấm
+  A -> A : score = tổng/số câu×100; status = GRADED (BR11)
+else còn câu chờ chấm
+  Q -> A : _record(AttemptAwaitingReview)
+end
+C -> C : db.flush()
+C -> B : publish_from(db, attempt)
+note right: NotificationSubscriber tạo\nthông báo cho giảng viên
+C -> C : db.commit()
+C --> R : QuizResultOut(status, score|None, per_question)
+R --> P : 200
+P --> S : kết quả từng câu / "Đang chờ giảng viên chấm"
+@enduml
